@@ -1,4 +1,4 @@
-import json, os, urllib.request, urllib.parse
+import json, os, time, urllib.request, urllib.parse, urllib.error
 from datetime import datetime, timezone
 
 # Places: id -> (name, county FIPS or None, city code or None)
@@ -12,8 +12,13 @@ places = {**{"c"+k: v+" County" for k,v in COUNTIES.items()},
 def get(url, body=None):
     req = urllib.request.Request(url, data=json.dumps(body).encode() if body else None,
           headers={"Content-Type":"application/json", "User-Agent":"stats-dashboard"})
-    with urllib.request.urlopen(req, timeout=60) as r:
-        return json.load(r)
+    for attempt in range(4):  # agency servers are sometimes slow or briefly down
+        try:
+            with urllib.request.urlopen(req, timeout=120) as r:
+                return json.load(r)
+        except OSError as e:
+            if getattr(e, "code", 500) < 500 or attempt == 3: raise
+            time.sleep(15 * (attempt + 1))
 
 def metric(label, unit, source, url):
     return {"label":label, "unit":unit, "source":source, "url":url, "values":{}}
@@ -46,14 +51,13 @@ def bls():
                  for k in sorted(data) if (k[0]-1,k[1]) in data]
             for pid in (["us"] if cpi[sid]=="us" else [x for x in places if x[0] in "cp" and x!="ca"]):
                 p.setdefault("history", {})[pid] = h
+                if h:  # latest month that has a year-earlier figure to compare with
+                    y, m = h[-1][0].split("-")
+                    p["values"][pid] = {"v":h[-1][1], "when":f"{data[(int(y),'M'+m)][1]} {y}"}
         key = max(data); val, month = data[key]; prior = data.get((key[0]-1, key[1]))
         when, sid = f"{month} {key[0]}", s["seriesID"]
         if sid in jobs:
             u["values"][jobs[sid]] = {"v":val, "when":when, "chg": round(val-prior[0],1) if prior else None}
-        elif prior:
-            row = {"v": round((val/prior[0]-1)*100,1), "when":when}
-            for pid in (["us"] if cpi[sid]=="us" else [x for x in places if x[0] in "cp" and x!="ca"]):
-                p["values"][pid] = row
     return {"unemp":u, "cpi":p}
 
 def census():

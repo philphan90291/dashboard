@@ -6,7 +6,7 @@ FEEDS = ["https://news.google.com/rss/search?q=%22San+Jose%22+California+when:7d
 STOP = set("""the a an and or of to in on for with at by from as is are was be been it its this that these those
 after before over under new says say will can could may how why what who when where more most up out about into
 not no has have had his her their they he she you your we our amid than then just also one two first
-san jose josé california news area bay city""".split())
+san jose josé california calif ca news area bay city""".split())
 
 titles = set()
 for url in FEEDS:
