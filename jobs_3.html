@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bay Area jobs</title>
+<style>
+:root{color-scheme:light dark;--bg:#fff;--ink:#17212b;--mute:#5d6975;--rule:#c9d0d6}
+@media(prefers-color-scheme:dark){:root{--bg:#121820;--ink:#e8edf1;--mute:#9aa7b3;--rule:#35414d}}
+body{background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif;max-width:56rem;margin:0 auto;padding:1.25rem}
+h1,h2{font-family:Georgia,serif;line-height:1.15}h1{border-bottom:4px solid var(--ink);padding-bottom:.5rem}
+h2{border-top:1px solid var(--ink);padding-top:.75rem;margin-top:2.5rem}
+label{display:inline-block;margin:0 1rem .75rem 0}select,button{font:inherit;padding:.4rem;max-width:100%}
+a{color:inherit}small{color:var(--mute)}.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+td,th{border-bottom:1px solid var(--rule);padding:.35rem .5rem;text-align:right}td:first-child,th:first-child{text-align:left}
+svg{width:100%;height:auto}svg text{fill:var(--mute);font-size:13px}polyline{fill:none;stroke-width:2}
+.tip{position:absolute;top:0;background:var(--bg);color:var(--ink);border:1px solid var(--rule);padding:.35rem .6rem;font-size:.85rem;pointer-events:none;white-space:nowrap;font-variant-numeric:tabular-nums}
+</style>
+<p><a href="index.html">Back to dashboard</a></p>
+<h1>Bay Area jobs</h1>
+<p id="status">Loading…</p>
+
+<h2>San Jose, Oakland and San Francisco against California</h2>
+<label>Measure <select class="measure" id="m1"></select></label>
+<label>Years <select id="y1"></select></label>
+<div id="c1"></div>
+
+<h2>Bay Area counties and largest cities</h2>
+<div class="scroll" id="t1"></div>
+
+<h2>Look up any county or city in California</h2>
+<label>County <select id="county"></select></label>
+<label>City or place <select id="place"></select></label><br>
+<label>Measure <select class="measure" id="m2"></select></label>
+<label>Years <select id="y2"></select></label>
+<div id="c2"></div>
+<p><button id="save">Download these figures</button></p>
+
+<h2 id="wtitle">Jobs and wages by county</h2>
+<p><small>Follows the county chosen above. Counts jobs located in the county, wherever the workers live.</small></p>
+<div id="c3"></div>
+<div class="scroll" id="t2"></div>
+
+<h2>Industry jobs, month by month</h2>
+<p><small>Payroll jobs by where they are located. EDD publishes these for metro areas and some counties, not cities.</small></p>
+<label>Area <select id="carea"></select></label>
+<label>Industry <select id="cind"></select></label>
+<div id="c4"></div>
+<div class="scroll" id="t3"></div>
+
+<p><small><a href="https://data.ca.gov/dataset/current-employment-statistics-ces-2">EDD Current Employment Statistics</a>.</small></p>
+<p><small>Sources: <a href="https://data.ca.gov/dataset/local-area-unemployment-statistics-laus">EDD Local Area Unemployment Statistics</a> (residents, not seasonally adjusted; city figures are estimates) and <a href="https://data.ca.gov/dataset/quarterly-census-of-employment-and-wages">EDD Quarterly Census of Employment and Wages</a>.</small></p>
+<script>
+function when(l){
+  const m=/^(\d{4})-(\d\d)(?:-(\d\d))?$/.exec(l);
+  return m?new Date(+m[1],m[2]-1,+(m[3]||1)).toLocaleDateString("en-US",m[3]?{dateStyle:"long"}:{month:"long",year:"numeric"}):l;
+}
+// Point at a chart (or tap it) to read the figures for that date.
+function hover(box,pos,labels,series,width){
+  const svg=box.querySelector("svg"),mark=document.createElementNS("http://www.w3.org/2000/svg","g"),tip=document.createElement("div");
+  mark.setAttribute("pointer-events","none");svg.appendChild(mark);
+  tip.className="tip";tip.hidden=true;box.appendChild(tip);box.style.position="relative";svg.style.touchAction="pan-y";
+  svg.onpointermove=svg.onpointerdown=e=>{
+    const r=svg.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*width;
+    let i=0;pos.forEach((p,k)=>{if(Math.abs(p-x)<Math.abs(pos[i]-x))i=k});
+    mark.innerHTML=`<line x1="${pos[i]}" x2="${pos[i]}" y1="20" y2="220" stroke="var(--ink)" stroke-width="1"/>`+
+      series.map(s=>s.y(i)==null?"":`<circle cx="${pos[i]}" cy="${s.y(i)}" r="4" fill="${s.color}"/>`).join("");
+    tip.innerHTML=`<b>${when(labels[i])}</b>`+series.map(s=>`<br><span style="color:${s.color}">●</span> ${s.name}: ${s.text(i)}`).join("");
+    tip.style.left=pos[i]>width/2?"0":"auto";tip.style.right=pos[i]>width/2?"auto":"0";tip.hidden=false;
+  };
+  svg.onpointerleave=e=>{if(e.pointerType==="mouse"){tip.hidden=true;mark.innerHTML=""}};
+}
+const $=id=>document.getElementById(id);
+const COLORS=["#1f78b4","#d9661f","#7b4fa3","#7a8691"];
+const BAY=["Alameda","Contra Costa","Marin","Napa","San Francisco","San Mateo","Santa Clara","Solano","Sonoma"].map(c=>c+" County");
+const BIG=["San Jose","San Francisco","Oakland","Fremont","Santa Rosa","Hayward","Sunnyvale","Concord","Santa Clara","Vallejo"];
+const MEASURES={rate:"Unemployment rate",unemployed:"Unemployment level",emprate:"Employment rate (share of labor force)",employed:"Employment level",force:"Labor force"};
+const isRate=m=>m==="rate"||m==="emprate";
+const num=v=>v==null?"n/a":Math.round(v).toLocaleString("en-US");
+const pct=v=>v==null?"n/a":v.toFixed(1)+"%";
+const signed=(v,unit)=>v==null?"n/a":(v>0?"+":"")+v.toFixed(1)+unit;
+const table=(head,rows)=>`<table><tr>${head.map(h=>`<th>${h}</th>`).join("")}</tr>${rows.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join("")}</tr>`).join("")}</table>`;
+
+function chart(el,labels,lines,fmt,zero){
+  const vals=lines.flatMap(l=>l.values).filter(v=>v!=null);
+  if(!vals.length){el.textContent="No figures for this choice.";return}
+  let lo=Math.min(...vals),hi=Math.max(...vals);
+  if(zero)lo=Math.min(0,lo);else lo-=(hi-lo)*.05;
+  hi+=(hi-lo)*.05||1;
+  const n=labels.length-1||1,X=i=>75+i/n*520,Y=v=>220-(v-lo)/(hi-lo)*200;
+  let g="";
+  for(let k=0;k<=4;k++){const v=lo+(hi-lo)*k/4;
+    g+=`<line x1="75" x2="595" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--rule)"/><text x="0" y="${Y(v)+4}">${fmt(v)}</text>`}
+  labels.forEach((l,i)=>{if((l.endsWith("-01")||l.endsWith("Q1"))&&(n<60||+l.slice(0,4)%2))g+=`<text x="${X(i)}" y="240" text-anchor="middle">${l.slice(0,4)}</text>`});
+  el.innerHTML=`<svg viewBox="0 0 620 248" role="img" aria-label="Chart over time">${g}`+
+    lines.map((l,c)=>`<polyline stroke="${COLORS[c]}" points="${l.values.map((v,i)=>v==null?"":X(i)+","+Y(v)).join(" ")}"/>`).join("")+
+    `</svg><small>${lines.map((l,c)=>{const v=[...l.values].reverse().find(x=>x!=null);return `<span style="color:${COLORS[c]}">━</span> ${l.name} (${v==null?"n/a":fmt(v)})`}).join(" &nbsp; ")}</small>`;
+  hover(el,labels.map((_,i)=>X(i)),labels,lines.map((l,c)=>({name:l.name,color:COLORS[c%COLORS.length],
+    y:i=>l.values[i]==null?null:Y(l.values[i]),
+    text:i=>l.values[i]==null?"n/a":fmt(l.values[i])+(l.raw?` (${l.raw(i)})`:"")})),620);
+}
+
+for(const s of document.querySelectorAll(".measure"))Object.entries(MEASURES).forEach(([v,t])=>s.add(new Option(t,v)));
+for(const id of ["y1","y2"]){[["All since 2015",0],["Last 5 years",60],["Last 2 years",24]].forEach(([t,v])=>$(id).add(new Option(t,v)));$(id).value="60"}
+
+const load=f=>fetch(f,{cache:"no-store"}).then(r=>{if(!r.ok)throw 0;return r.json()});
+
+load("jobs.json").then(d=>{
+  const last=d.months.length-1;
+  const state=d.areas.find(a=>a.kind==="state");
+  const county=c=>d.areas.find(a=>a.kind==="county"&&a.counties[0]===c);
+  const city=n=>d.areas.find(a=>a.kind==="place"&&(a.name===n+" city"||a.name===n+" town"))||county(n+" County");
+  const [y,mo]=d.months[last].split("-"), ago=d.months.indexOf((y-1)+"-"+mo);
+  const from=id=>+$(id).value?Math.max(0,d.months.length-+$(id).value):0;
+  // Counts are shown as percent change so that cities and the whole state fit one scale.
+  const plot=(el,areas,m,start,change)=>{
+    const lines=areas.map(a=>{let v=a[m].slice(start);
+      if(change){const base=v.find(x=>x);v=v.map(x=>x==null||!base?null:(x/base-1)*100)}
+      return {name:a.name,values:v,raw:change?i=>num(a[m][start+i]):null}});
+    chart(el,d.months.slice(start),lines,change?x=>signed(x,"%"):isRate(m)?pct:num,m==="rate");
+  };
+  $("status").textContent="Latest month: "+d.months[last]+". Levels in the top chart show percent change from the start of the period.";
+
+  const top=()=>plot($("c1"),[city("San Jose"),city("Oakland"),city("San Francisco"),state].filter(Boolean),$("m1").value,from("y1"),!isRate($("m1").value));
+  $("m1").onchange=$("y1").onchange=top;
+
+  const row=(label,a)=>[label,pct(a.rate[last]),ago<0||a.rate[ago]==null||a.rate[last]==null?"n/a":signed(a.rate[last]-a.rate[ago]," pts"),num(a.employed[last]),
+    ago<0||!a.employed[ago]||a.employed[last]==null?"n/a":signed((a.employed[last]/a.employed[ago]-1)*100,"%")];
+  const head=["Area","Unemployment","Change in a year","Employed residents","Change in a year"];
+  $("t1").innerHTML=table(head,[row("California",state),...BAY.filter(county).map(c=>row(c,county(c)))])+
+    "<br>"+table(head,[row("California",state),...BIG.filter(city).map(n=>row(n,city(n)))]);
+
+  const all=[...new Set(d.areas.flatMap(a=>a.counties))].sort();
+  for(const [title,list] of [["Bay Area",all.filter(c=>BAY.includes(c))],["Rest of California",all.filter(c=>!BAY.includes(c))]]){
+    const group=document.createElement("optgroup");group.label=title;
+    list.forEach(c=>group.appendChild(new Option(c,c)));$("county").appendChild(group);
+  }
+  $("county").value="Santa Clara County";
+  const fill=()=>{
+    $("place").length=0;$("place").add(new Option("Whole county",""));
+    d.areas.filter(a=>a.kind==="place"&&a.counties.includes($("county").value)).forEach(a=>$("place").add(new Option(a.name,a.name)));
+    $("place").value="";
+  };
+  let shown=[];
+  const explore=()=>{
+    const m=$("m2").value, co=county($("county").value), pl=d.areas.find(a=>a.kind==="place"&&a.name===$("place").value);
+    shown=isRate(m)?[pl,co,state].filter(Boolean):[pl||co].filter(Boolean);
+    plot($("c2"),shown,m,from("y2"),false);
+  };
+  $("county").onchange=()=>{fill();explore();wages()};
+  $("place").onchange=$("m2").onchange=$("y2").onchange=explore;
+  $("save").onclick=()=>{
+    const m=$("m2").value;
+    const rows=[["month",...shown.map(a=>a.name)],...d.months.map((x,i)=>[x,...shown.map(a=>a[m][i]??"")])];
+    const link=document.createElement("a");
+    link.href=URL.createObjectURL(new Blob([rows.map(r=>r.join(",")).join("\n")],{type:"text/csv"}));
+    link.download="edd-figures.csv";link.click();
+  };
+  fill();
+  if([...$("place").options].some(o=>o.value==="San Jose city"))$("place").value="San Jose city";
+  top();explore();wages();
+}).catch(()=>$("status").textContent="No labor force data yet. Check the latest run under Actions in GitHub.");
+
+let pay;
+function wages(){
+  if(!pay)return;
+  const name=$("county").value, a=pay.areas[name], ca=pay.areas.California;
+  $("wtitle").textContent="Jobs and wages: "+name;
+  if(!a||!a["All jobs"]){$("c3").textContent="No wage figures for this county.";$("t2").innerHTML="";return}
+  chart($("c3"),pay.quarters,[[name,a],["California",ca]].filter(x=>x[1]).map(([n,x])=>({name:n+" average weekly wage",values:x["All jobs"][1]})),v=>"$"+num(v),false);
+  const last=pay.quarters.length-1, q=pay.quarters[last].split(" "), ago=pay.quarters.indexOf((q[0]-1)+" "+q[1]);
+  const rows=Object.entries(a).filter(([,s])=>s[0][last]!=null).sort((x,y)=>(y[0]==="All jobs")-(x[0]==="All jobs")||y[1][0][last]-x[1][0][last])
+    .map(([n,[jobs,wage]])=>[n,num(jobs[last]),ago<0||!jobs[ago]?"n/a":signed((jobs[last]/jobs[ago]-1)*100,"%"),"$"+num(wage[last])]);
+  $("t2").innerHTML=table([`Industry, ${pay.quarters[last]}`,"Jobs","Change in a year","Average weekly wage"],rows);
+}
+load("ces.json").then(d=>{
+  const last=d.months.length-1,[y,mo]=d.months[last].split("-"),ago=d.months.indexOf((y-1)+"-"+mo);
+  Object.keys(d.areas).forEach(a=>$("carea").add(new Option(a,a)));
+  $("carea").value=Object.keys(d.areas).find(a=>a.startsWith("San Jose"))||Object.keys(d.areas)[0];
+  const draw=()=>{chart($("c4"),d.months,[{name:$("cind").value,values:d.areas[$("carea").value][$("cind").value]}],num,false)};
+  const fill=()=>{
+    const a=d.areas[$("carea").value];$("cind").length=0;
+    Object.keys(a).forEach(i=>$("cind").add(new Option(i,i)));
+    $("cind").value=a["Total Nonfarm"]?"Total Nonfarm":Object.keys(a)[0];
+    $("t3").innerHTML=table([`Industry, ${d.months[last]}`,"Jobs","Change in a year"],Object.entries(a).filter(([,v])=>v[last]!=null).sort((x,z)=>z[1][last]-x[1][last])
+      .map(([n,v])=>[n,num(v[last]),ago<0||!v[ago]?"n/a":signed((v[last]/v[ago]-1)*100,"%")]));
+    draw();
+  };
+  $("carea").onchange=fill;$("cind").onchange=draw;fill();
+}).catch(()=>$("c4").textContent="No industry figures yet.");
+load("wages.json").then(w=>{pay=w;wages()}).catch(()=>$("c3").textContent="No wage data yet.");
+</script>
+</html>

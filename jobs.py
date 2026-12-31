@@ -110,7 +110,8 @@ def wages():
                     "totalwagesallworkers": ["totalwagesallworkers", "totalwages"]}.items()}
             r = {want: r[have] for want, have in cols.items()}
             kind = r["areatype"].lower()
-            if kind != "county" and "state" not in kind: continue
+            # "United States" rows are in this file too, so ask for California by name
+            if kind != "county" and not kind.startswith("california"): continue
             code, owner = r["naicscode"], r["ownership"].lower()
             jobs = number(r.get("averagemonthlyemployment"))
             pay = number(r.get("totalwagesallworkers"))
