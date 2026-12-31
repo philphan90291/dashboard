@@ -1,0 +1,110 @@
+import json, os, urllib.request, urllib.parse
+from datetime import datetime, timezone
+
+# Places: id -> (name, county FIPS or None, city code or None)
+COUNTIES = {"001":"Alameda","013":"Contra Costa","041":"Marin","055":"Napa","075":"San Francisco",
+            "081":"San Mateo","085":"Santa Clara","095":"Solano","097":"Sonoma"}
+CITIES = {"67000":"San Francisco","53000":"Oakland","68000":"San Jose"}
+places = {**{"c"+k: v+" County" for k,v in COUNTIES.items()},
+          **{"p"+k: v+" (city)" for k,v in CITIES.items()},
+          "ca":"California", "us":"United States"}
+
+def get(url, body=None):
+    req = urllib.request.Request(url, data=json.dumps(body).encode() if body else None,
+          headers={"Content-Type":"application/json", "User-Agent":"stats-dashboard"})
+    with urllib.request.urlopen(req, timeout=60) as r:
+        return json.load(r)
+
+def metric(label, unit, source, url):
+    return {"label":label, "unit":unit, "source":source, "url":url, "values":{}}
+
+def bls():
+    jobs = {f"LAUCN06{k}0000000003": "c"+k for k in COUNTIES}
+    jobs.update({f"LAUCT06{k}00000003": "p"+k for k in CITIES})
+    jobs.update({"LAUST060000000000003":"ca", "LNU04000000":"us"})
+    cpi = {"CUURS49BSA0":"local", "CUUR0000SA0":"us"}
+    year = datetime.now().year
+    body = {"seriesid": list(jobs)+list(cpi), "startyear": str(year-9), "endyear": str(year)}
+    if os.getenv("BLS_KEY"): body["registrationkey"] = os.environ["BLS_KEY"]
+    res = get("https://api.bls.gov/publicAPI/v2/timeseries/data/", body)
+    if res["status"] != "REQUEST_SUCCEEDED": raise RuntimeError(res.get("message"))
+    u = metric("Unemployment rate (not seasonally adjusted)", "%", "BLS / CA EDD (LAUS)", "https://www.bls.gov/lau/")
+    p = metric("Inflation, 12 months (metro figure for local places)", "%", "BLS CPI-U", "https://www.bls.gov/cpi/")
+    for s in res["Results"]["series"]:
+        data = {}
+        for d in s["data"]:
+            if d["period"].startswith("M") and d["period"] != "M13":
+                try: data[(int(d["year"]), d["period"])] = (float(d["value"]), d["periodName"])
+                except ValueError: pass
+        if not data: continue
+        sid = s["seriesID"]
+        month_of = lambda k: f"{k[0]}-{k[1][1:]}"
+        if sid in jobs:
+            u.setdefault("history", {})[jobs[sid]] = [[month_of(k), data[k][0]] for k in sorted(data)]
+        else:
+            h = [[month_of(k), round((data[k][0]/data[(k[0]-1,k[1])][0]-1)*100,1)]
+                 for k in sorted(data) if (k[0]-1,k[1]) in data]
+            for pid in (["us"] if cpi[sid]=="us" else [x for x in places if x[0] in "cp" and x!="ca"]):
+                p.setdefault("history", {})[pid] = h
+        key = max(data); val, month = data[key]; prior = data.get((key[0]-1, key[1]))
+        when, sid = f"{month} {key[0]}", s["seriesID"]
+        if sid in jobs:
+            u["values"][jobs[sid]] = {"v":val, "when":when, "chg": round(val-prior[0],1) if prior else None}
+        elif prior:
+            row = {"v": round((val/prior[0]-1)*100,1), "when":when}
+            for pid in (["us"] if cpi[sid]=="us" else [x for x in places if x[0] in "cp" and x!="ca"]):
+                p["values"][pid] = row
+    return {"unemp":u, "cpi":p}
+
+def census():
+    key = os.getenv("CENSUS_KEY")
+    if not key: raise RuntimeError("CENSUS_KEY is not set")
+    cols = {"B01003_001E":("pop","Population",""), "B19013_001E":("income","Median household income","$"),
+            "B25064_001E":("rent","Median gross rent, monthly","$")}
+    geos = [("us","us:1",""), ("ca","state:06",""),
+            ("c","county:"+",".join(COUNTIES),"state:06"), ("p","place:"+",".join(CITIES),"state:06")]
+    for year in range(datetime.now().year-1, datetime.now().year-4, -1):
+        out = {k: metric(l,u,f"Census ACS 5-year","https://data.census.gov/") for k,l,u in cols.values()}
+        try:
+            for kind, geo, within in geos:
+                q = {"get":",".join(cols), "for":geo, "key":key}
+                if within: q["in"] = within
+                rows = get(f"https://api.census.gov/data/{year}/acs/acs5?"+urllib.parse.urlencode(q))
+                for r in rows[1:]:
+                    rec = dict(zip(rows[0], r))
+                    pid = kind if kind in ("us","ca") else kind+rec["county" if kind=="c" else "place"]
+                    for col,(k,_,_) in cols.items():
+                        v = float(rec[col] or -1)
+                        if v >= 0: out[k]["values"][pid] = {"v":v, "when":f"{year-4}–{year}"}
+            return out
+        except urllib.error.HTTPError as e:
+            if e.code != 404: raise
+    raise RuntimeError("No ACS release found")
+
+def cdc():
+    names = {"OBESITY":"Adult obesity", "DIABETES":"Adults with diabetes",
+             "CSMOKING":"Adults who smoke", "ACCESS2":"Adults 18–64 without health insurance"}
+    where = ("stateabbr='CA' AND datavaluetypeid='CrdPrv' AND measureid in(%s)"
+             % ",".join(f"'{m}'" for m in names))
+    rows = get("https://data.cdc.gov/resource/swc5-untb.json?"+urllib.parse.urlencode({"$where":where,"$limit":5000}))
+    out = {m: metric(l,"%","CDC PLACES (model estimate)","https://www.cdc.gov/places/") for m,l in names.items()}
+    for r in rows:
+        pid = "c"+r["locationid"][2:]
+        if pid in places and "data_value" in r:
+            out[r["measureid"]]["values"][pid] = {"v":float(r["data_value"]), "when":r["year"]}
+    if not any(m["values"] for m in out.values()): raise RuntimeError("CDC returned no rows")
+    return out
+
+try: old = json.load(open("data.json"))
+except (OSError, ValueError): old = {"metrics":{}}
+metrics, errors = dict(old["metrics"]), []
+for name, fn in [("BLS",bls), ("Census",census), ("CDC",cdc)]:
+    try: metrics.update(fn())
+    except Exception as e:
+        errors.append(name); print(f"::warning::{name} failed: {e}")
+# Save only when an agency's figures (or the list of failed sources) changed
+if metrics != old["metrics"] or errors != old.get("errors"):
+    json.dump({"changed": datetime.now(timezone.utc).isoformat(), "errors":errors,
+               "places":places, "metrics":metrics}, open("data.json","w"), indent=1)
+else:
+    print("No new data")

@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bay Area vital statistics</title>
+<style>
+:root{color-scheme:light dark;--bg:#fff;--ink:#17212b;--mute:#5d6975;--rule:#c9d0d6;--mark:#0b5c8c}
+@media(prefers-color-scheme:dark){:root{--bg:#121820;--ink:#e8edf1;--mute:#9aa7b3;--rule:#35414d;--mark:#7cc4ee}}
+body{background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif;max-width:52rem;margin:0 auto;padding:1.25rem}
+h1{font:700 2rem/1.1 Georgia,serif;border-bottom:4px solid var(--ink);padding-bottom:.5rem}
+select{font:inherit;padding:.4rem;max-width:100%}
+section{border-bottom:1px solid var(--rule);padding:1rem 0}
+h2{font:700 1.15rem Georgia,serif;margin:0 0 .5rem}
+dl{display:grid;grid-template-columns:repeat(3,1fr);gap:.75rem;margin:0}
+dt,small,p{color:var(--mute);font-size:.85rem}
+dd{margin:0;font-size:1.6rem;font-variant-numeric:tabular-nums}
+dd small{display:block}
+a{color:var(--mark)}
+svg{width:100%;height:auto;margin-top:.75rem}svg text{fill:var(--mute);font-size:13px}
+polyline{fill:none;stroke-width:2}
+</style>
+<h1>Bay Area vital statistics</h1>
+<label>Place <select id="pick"></select></label>
+<p id="status">Loading…</p>
+<main id="out"></main>
+<script>
+const $=id=>document.getElementById(id);
+const fmt=(v,u)=>u==="%"?v.toFixed(1)+"%":(u==="$"?"$":"")+v.toLocaleString("en-US");
+fetch("data.json",{cache:"no-store"}).then(r=>r.json()).then(d=>{
+  for(const [id,n] of Object.entries(d.places)) if(id!=="ca"&&id!=="us") $("pick").add(new Option(n,id));
+  $("pick").value="c001";
+  $("status").textContent="Data last changed "+new Date(d.changed).toLocaleDateString("en-US",{dateStyle:"long"})+
+    (d.errors.length?". Could not refresh: "+d.errors.join(", ")+". Older figures are shown where available.":".");
+  const chart=(m,ids)=>{
+    const colors=["var(--mark)","#c2571a","#7a8691"], t=s=>+s.slice(0,4)+(s.slice(5)-1)/12;
+    const lines=ids.map((id,i)=>({id,c:colors[i],p:(m.history[id]||[]).map(([a,v])=>[t(a),v])})).filter(l=>l.p.length);
+    if(!lines.length) return "";
+    const all=lines.flatMap(l=>l.p), xs=all.map(a=>a[0]), ys=all.map(a=>a[1]);
+    const x0=Math.min(...xs), x1=Math.max(...xs), y0=Math.min(0,...ys), y1=Math.ceil(Math.max(...ys))||1;
+    const X=v=>40+(v-x0)/(x1-x0||1)*550, Y=v=>220-(v-y0)/(y1-y0)*200;
+    let g="";
+    for(let k=0;k<=4;k++){const v=y0+(y1-y0)*k/4;
+      g+=`<line x1="40" x2="590" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--rule)"/><text x="0" y="${Y(v)+4}">${+v.toFixed(1)}%</text>`}
+    for(let yr=Math.ceil(x0);yr<=x1;yr+=2) g+=`<text x="${X(yr)}" y="240" text-anchor="middle">${yr}</text>`;
+    return `<svg viewBox="0 0 610 248" role="img" aria-label="${m.label} over time">${g}`+
+      lines.map(l=>`<polyline stroke="${l.c}" points="${l.p.map(([a,v])=>X(a)+","+Y(v)).join(" ")}"/>`).join("")+
+      `</svg><small>${lines.map(l=>`<span style="color:${l.c}">━</span> ${d.places[l.id]}`).join(" &nbsp; ")}</small><br>`;
+  };
+  const draw=()=>{
+    $("out").innerHTML=Object.values(d.metrics).map(m=>`<section><h2>${m.label}</h2><dl>`+
+      [$("pick").value,"ca","us"].map(id=>{const x=m.values[id];
+        const c=x&&x.chg!=null?`, ${x.chg>0?"+":""}${x.chg} pts from a year earlier`:"";
+        return `<div><dt>${d.places[id]}</dt><dd>${x?fmt(x.v,m.unit):"n/a"}<small>${x?x.when+c:""}</small></dd></div>`}).join("")+
+      `</dl>`+(m.history?chart(m,[$("pick").value,"ca","us"]):"")+`<small>Source: <a href="${m.url}">${m.source}</a></small></section>`).join("");
+  };
+  $("pick").onchange=draw; draw();
+}).catch(()=>$("status").textContent="No data yet. Run the “Update data” action in GitHub.");
+</script>
+</html>
