@@ -1,5 +1,5 @@
 """Reported crime from the FBI Crime Data Explorer, for California and big Bay Area cities."""
-import json, os, urllib.request, urllib.error
+import json, os, time, urllib.request, urllib.error
 from datetime import date
 
 BASE = "https://api.usa.gov/crime/fbi/cde"
@@ -13,8 +13,15 @@ START = 2015
 def get(path):
     req = urllib.request.Request(BASE + path, headers={  # key goes in a header, never the address
         "X-Api-Key": os.environ["FBI_KEY"], "User-Agent": "stats-dashboard"})
-    with urllib.request.urlopen(req, timeout=120) as r:
-        return json.load(r)
+    for wait in (5, 15, 30, 60, None):  # the FBI's server is often briefly unavailable
+        try:
+            with urllib.request.urlopen(req, timeout=120) as r:
+                return json.load(r)
+        except (urllib.error.URLError, TimeoutError) as e:
+            code = getattr(e, "code", None)
+            if wait is None or (code and code < 500 and code != 429):
+                raise RuntimeError(f"{e} at {path.split('?')[0]}") from None
+            time.sleep(wait)
 
 def agencies():
     """Police department codes, looked up by name."""
