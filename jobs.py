@@ -88,8 +88,16 @@ def column(row, *names):
         if n in row: return n
     raise RuntimeError(f"no {names[0]} column; the file has: {', '.join(row)}")
 
+def quarter_number(s):
+    """1-4 from '1st Qtr', 'Q1', '01', '2026-Q1' or 'First'; None for anything else."""
+    s = s.lower()
+    m = re.search(r"(?<![0-9])0?([1-4])(?![0-9])", s)
+    if m: return int(m.group(1))
+    return next((i for i, w in enumerate(("first", "second", "third", "fourth"), 1) if w in s), None)
+
 def wages():
     cells = {}  # (area, industry, quarter) -> [jobs, total wages]
+    skipped = set()  # quarter values that could not be read
     for url in wage_files():
         cols = None
         for r in rows(url):
@@ -113,12 +121,15 @@ def wages():
             elif len(code) == 4 and code.startswith("10") and owner == "private":
                 names = [r["industryname"]]
             if not names: continue
+            qn = quarter_number(r["quarter"])
+            if qn is None:
+                skipped.add(r["quarter"]); continue
             area = county_name(r["areaname"]) if kind == "county" else "California"
-            quarter = f"{int(number(r['year']))} Q{re.search('[1-4]', r['quarter']).group()}"
+            quarter = f"{int(number(r['year']))} Q{qn}"
             for n in names:
                 c = cells.setdefault((area, n, quarter), [0, 0])
                 c[0] += jobs; c[1] += pay
-    if not cells: raise RuntimeError("No rows read from the EDD wage files")
+    if not cells: raise RuntimeError(f"No rows read from the EDD wage files; quarter values seen: {sorted(skipped)[:8]}")
     quarters = sorted({q for _, _, q in cells})
     areas = {}
     for (area, industry, q), (jobs, pay) in sorted(cells.items()):
