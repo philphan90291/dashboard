@@ -82,10 +82,25 @@ def wage_files():
         if name.startswith("qcew") and name.endswith(".csv") and years and max(years) >= 2020:
             yield f["url"]
 
+def column(row, *names):
+    """The first of these headings that the file has (EDD's headings vary)."""
+    for n in names:
+        if n in row: return n
+    raise RuntimeError(f"no {names[0]} column; the file has: {', '.join(row)}")
+
 def wages():
     cells = {}  # (area, industry, quarter) -> [jobs, total wages]
     for url in wage_files():
+        cols = None
         for r in rows(url):
+            if cols is None:
+                cols = {want: column(r, *names) for want, names in {
+                    "areatype": ["areatype"], "areaname": ["areaname"], "year": ["year"],
+                    "quarter": ["quarter", "timeperiod", "qtr", "period"],
+                    "ownership": ["ownership"], "naicscode": ["naicscode"], "industryname": ["industryname"],
+                    "averagemonthlyemployment": ["averagemonthlyemployment", "avgmonthlyemployment"],
+                    "totalwagesallworkers": ["totalwagesallworkers", "totalwages"]}.items()}
+            r = {want: r[have] for want, have in cols.items()}
             kind = r["areatype"].lower()
             if kind != "county" and "state" not in kind: continue
             code, owner = r["naicscode"], r["ownership"].lower()
@@ -99,7 +114,7 @@ def wages():
                 names = [r["industryname"]]
             if not names: continue
             area = county_name(r["areaname"]) if kind == "county" else "California"
-            quarter = f"{int(number(r['year']))} Q{r['quarter'][0]}"
+            quarter = f"{int(number(r['year']))} Q{re.search('[1-4]', r['quarter']).group()}"
             for n in names:
                 c = cells.setdefault((area, n, quarter), [0, 0])
                 c[0] += jobs; c[1] += pay
