@@ -122,3 +122,8 @@ try:  # home prices, permits and mortgage rates
     import housing; housing.main()
 except Exception as e:
     print(f"::warning::Housing failed: {e}")
+
+try:  # reported crime from the FBI
+    import crime; crime.main()
+except Exception as e:
+    print(f"::warning::Crime failed: {e!r}")
