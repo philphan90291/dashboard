@@ -117,3 +117,8 @@ try:  # city and county drill-down from EDD
     import jobs; jobs.main()
 except Exception as e:
     print(f"::warning::EDD failed: {e}")
+
+try:  # home prices, permits and mortgage rates
+    import housing; housing.main()
+except Exception as e:
+    print(f"::warning::Housing failed: {e}")

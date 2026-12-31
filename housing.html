@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bay Area housing</title>
+<style>
+:root{color-scheme:light dark;--bg:#fff;--ink:#17212b;--mute:#5d6975;--rule:#c9d0d6}
+@media(prefers-color-scheme:dark){:root{--bg:#121820;--ink:#e8edf1;--mute:#9aa7b3;--rule:#35414d}}
+body{background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif;max-width:56rem;margin:0 auto;padding:1.25rem}
+h1,h2{font-family:Georgia,serif;line-height:1.15}h1{border-bottom:4px solid var(--ink);padding-bottom:.5rem}
+h2{border-top:1px solid var(--ink);padding-top:.75rem;margin-top:2.5rem}
+label{display:inline-block;margin:0 1rem .75rem 0}select,button{font:inherit;padding:.4rem;max-width:100%}
+a{color:inherit}small{color:var(--mute)}.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+td,th{border-bottom:1px solid var(--rule);padding:.35rem .5rem;text-align:right}td:first-child,th:first-child{text-align:left}
+svg{width:100%;height:auto}svg text{fill:var(--mute);font-size:13px}polyline{fill:none;stroke-width:2}
+</style>
+<p><a href="index.html">Back to dashboard</a></p>
+<h1>Bay Area housing</h1>
+
+<h2>Home prices</h2>
+<p><small>Percent change since the start of the period, so that areas can be compared. Metro areas follow federal boundaries, not city limits.</small></p>
+<label>Years <select id="py"><option value="0">Since 2010</option><option value="40">Last 10 years</option><option value="20" selected>Last 5 years</option></select></label>
+<div id="p"></div>
+<p><small>Source: <a href="https://www.fhfa.gov/data/hpi">Federal Housing Finance Agency House Price Index</a>, all transactions, not seasonally adjusted.</small></p>
+
+<h2>Homes permitted</h2>
+<label>County <select id="county"></select></label>
+<h3>By year</h3><div id="a"></div>
+<h3>By month</h3><div id="m"></div>
+<div class="scroll" id="t"></div>
+<p><small>Source: <a href="https://www.census.gov/construction/bps/">Census Bureau Building Permits Survey</a>. Counts new housing units authorized, including estimates for offices that did not report.</small></p>
+
+<h2>30-year mortgage rate</h2>
+<div id="r"></div>
+<p><small>Source: <a href="https://www.freddiemac.com/pmms">Freddie Mac, Primary Mortgage Market Survey</a>, national weekly average.</small></p>
+<script>
+const $=id=>document.getElementById(id);
+const COLORS=["#1f78b4","#d9661f","#7b4fa3","#2e8b57","#7a8691"];
+const num=v=>v==null?"n/a":Math.round(v).toLocaleString("en-US");
+const signed=v=>v==null?"n/a":(v>0?"+":"")+v.toFixed(0)+"%";
+function chart(el,labels,lines,fmt,zero){
+  const vals=lines.flatMap(l=>l.values).filter(v=>v!=null);
+  if(!vals.length){el.textContent="No figures for this choice.";return}
+  let lo=Math.min(...vals),hi=Math.max(...vals);
+  if(zero)lo=Math.min(0,lo);else lo-=(hi-lo)*.05;
+  hi+=(hi-lo)*.05||1;
+  const n=labels.length-1||1,X=i=>75+i/n*520,Y=v=>220-(v-lo)/(hi-lo)*200;
+  let g="";
+  for(let k=0;k<=4;k++){const v=lo+(hi-lo)*k/4;
+    g+=`<line x1="75" x2="595" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--rule)"/><text x="0" y="${Y(v)+4}">${fmt(v)}</text>`}
+  labels.forEach((l,i)=>{if(i>=0&&l.slice(0,4)!==(labels[i-1]||"").slice(0,4)&&(n<8||+l.slice(0,4)%2)&&(i||labels[0].length===4))g+=`<text x="${X(i)}" y="240" text-anchor="middle">${l.slice(0,4)}</text>`});
+  el.innerHTML=`<svg viewBox="0 0 620 248" role="img" aria-label="Chart over time">${g}`+
+    lines.map((l,c)=>`<polyline stroke="${COLORS[c%COLORS.length]}" points="${l.values.map((v,i)=>v==null?"":X(i)+","+Y(v)).join(" ")}"/>`).join("")+
+    `</svg><small>${lines.map((l,c)=>{const v=[...l.values].reverse().find(x=>x!=null);return `<span style="color:${COLORS[c%COLORS.length]}">━</span> ${l.name} (${v==null?"n/a":fmt(v)})`}).join(" &nbsp; ")}</small>`;
+}
+
+fetch("housing.json",{cache:"no-store"}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{
+  const none=id=>$(id).textContent="No figures yet. Check the latest run under Actions in GitHub.";
+  if(d.prices){
+    const draw=()=>{
+      const from=+$("py").value?Math.max(0,d.prices.labels.length-+$("py").value-1):0;
+      chart($("p"),d.prices.labels.slice(from),Object.entries(d.prices.series).map(([name,v])=>{
+        const s=v.slice(from),base=s.find(x=>x);return {name,values:s.map(x=>x==null?null:(x/base-1)*100)}}),signed,false);
+    };
+    $("py").onchange=draw;draw();
+  }else none("p");
+  if(d.permits){
+    const {annual,monthly}=d.permits;
+    Object.keys(annual.series).forEach(n=>$("county").add(new Option(n,n)));
+    $("county").value="Santa Clara County";
+    const draw=()=>{
+      const c=$("county").value;
+      chart($("a"),annual.labels,[{name:c,values:annual.series[c]}],num,true);
+      if(monthly.series[c])chart($("m"),monthly.labels,[{name:c,values:monthly.series[c]}],num,true);else $("m").textContent="No monthly figures.";
+      const last=annual.labels.length-1;
+      $("t").innerHTML=`<table><tr><th>Area</th><th>Homes permitted, ${annual.labels[last]}</th><th>Year before</th></tr>`+
+        Object.entries(annual.series).map(([n,v])=>`<tr><td>${n}</td><td>${num(v[last])}</td><td>${num(v[last-1])}</td></tr>`).join("")+"</table>";
+    };
+    $("county").onchange=draw;draw();
+  }else none("a");
+  if(d.rates)chart($("r"),d.rates.labels,[{name:"30-year fixed",values:d.rates.series["30-year fixed"]}],v=>v.toFixed(2)+"%",false);
+  else none("r");
+}).catch(()=>$("p").textContent="No data yet. Check the latest run under Actions in GitHub.");
+</script>
+</html>
