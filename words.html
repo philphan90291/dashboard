@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>San Jose headline words</title>
+<style>
+:root{color-scheme:light dark;--bg:#fff;--ink:#17212b;--mark:#0b5c8c}
+@media(prefers-color-scheme:dark){:root{--bg:#121820;--ink:#e8edf1;--mark:#7cc4ee}}
+body{background:var(--bg);color:var(--ink);font:16px system-ui,sans-serif;max-width:48rem;margin:auto;padding:1.25rem}
+#cloud{display:flex;flex-wrap:wrap;gap:.2rem .8rem;justify-content:center;align-items:center;font-family:Georgia,serif}
+span:nth-child(odd){color:var(--mark)}
+</style>
+<h1>San Jose headline words</h1>
+<p id="status">No data yet.</p>
+<div id="cloud"></div>
+<script>
+fetch("words.json",{cache:"no-store"}).then(r=>r.json()).then(d=>{
+  document.getElementById("status").textContent=`${d.headlines} headlines, updated ${new Date(d.updated).toLocaleDateString("en-US")}`;
+  const max=d.words[0][1];
+  d.words.sort((a,b)=>a[0].localeCompare(b[0])).forEach(([w,n])=>{
+    const s=document.createElement("span");
+    s.textContent=w; s.title=n+" headlines";
+    s.style.fontSize=(0.9+3*Math.sqrt(n/max))+"rem";
+    document.getElementById("cloud").append(s);
+  });
+});
+</script>
+</html>
