@@ -29,7 +29,14 @@ jobs:
           git commit -m "Update data" || exit 0
           git push
       - run: mkdir site && cp *.html *.json site/
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: site
-      - uses: actions/deploy-pages@v4
+      - run: sleep 30   # give GitHub time to register the upload
+      - id: publish
+        continue-on-error: true
+        uses: actions/deploy-pages@v5
+      - if: steps.publish.outcome == 'failure'
+        run: sleep 90
+      - if: steps.publish.outcome == 'failure'
+        uses: actions/deploy-pages@v5
