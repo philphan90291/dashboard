@@ -112,3 +112,8 @@ if metrics != old["metrics"] or errors != old.get("errors"):
                "places":places, "metrics":metrics}, open("data.json","w"), indent=1)
 else:
     print("No new data")
+
+try:  # city and county drill-down from EDD
+    import jobs; jobs.main()
+except Exception as e:
+    print(f"::warning::EDD failed: {e}")
