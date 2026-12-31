@@ -18,6 +18,7 @@ dd small{display:block}
 a{color:var(--mark)}
 svg{width:100%;height:auto;margin-top:.75rem}svg text{fill:var(--mute);font-size:13px}
 polyline{fill:none;stroke-width:2}
+.tip{position:absolute;top:0;background:var(--bg);color:var(--ink);border:1px solid var(--rule);padding:.35rem .6rem;font-size:.85rem;pointer-events:none;white-space:nowrap;font-variant-numeric:tabular-nums}
 </style>
 <h1>Bay Area vital statistics</h1>
 <p><a href="jobs.html">Jobs by county and city</a> · <a href="housing.html">Housing</a> · <a href="words.html">Headline words</a></p>
@@ -25,6 +26,25 @@ polyline{fill:none;stroke-width:2}
 <p id="status">Loading…</p>
 <main id="out"></main>
 <script>
+function when(l){
+  const m=/^(\d{4})-(\d\d)(?:-(\d\d))?$/.exec(l);
+  return m?new Date(+m[1],m[2]-1,+(m[3]||1)).toLocaleDateString("en-US",m[3]?{dateStyle:"long"}:{month:"long",year:"numeric"}):l;
+}
+// Point at a chart (or tap it) to read the figures for that date.
+function hover(box,pos,labels,series,width){
+  const svg=box.querySelector("svg"),mark=document.createElementNS("http://www.w3.org/2000/svg","g"),tip=document.createElement("div");
+  mark.setAttribute("pointer-events","none");svg.appendChild(mark);
+  tip.className="tip";tip.hidden=true;box.appendChild(tip);box.style.position="relative";svg.style.touchAction="pan-y";
+  svg.onpointermove=svg.onpointerdown=e=>{
+    const r=svg.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*width;
+    let i=0;pos.forEach((p,k)=>{if(Math.abs(p-x)<Math.abs(pos[i]-x))i=k});
+    mark.innerHTML=`<line x1="${pos[i]}" x2="${pos[i]}" y1="20" y2="220" stroke="var(--ink)" stroke-width="1"/>`+
+      series.map(s=>s.y(i)==null?"":`<circle cx="${pos[i]}" cy="${s.y(i)}" r="4" fill="${s.color}"/>`).join("");
+    tip.innerHTML=`<b>${when(labels[i])}</b>`+series.map(s=>`<br><span style="color:${s.color}">●</span> ${s.name}: ${s.text(i)}`).join("");
+    tip.style.left=pos[i]>width/2?"0":"auto";tip.style.right=pos[i]>width/2?"auto":"0";tip.hidden=false;
+  };
+  svg.onpointerleave=e=>{if(e.pointerType==="mouse"){tip.hidden=true;mark.innerHTML=""}};
+}
 const $=id=>document.getElementById(id);
 const fmt=(v,u)=>u==="%"?v.toFixed(1)+"%":(u==="$"?"$":"")+v.toLocaleString("en-US");
 fetch("data.json",{cache:"no-store"}).then(r=>r.json()).then(d=>{
@@ -32,6 +52,7 @@ fetch("data.json",{cache:"no-store"}).then(r=>r.json()).then(d=>{
   $("pick").value="c001";
   $("status").textContent="Data last changed "+new Date(d.changed).toLocaleDateString("en-US",{dateStyle:"long"})+
     (d.errors.length?". Could not refresh: "+d.errors.join(", ")+". Older figures are shown where available.":".");
+  let pending=[];
   const chart=(m,ids)=>{
     const colors=["var(--mark)","#c2571a","#7a8691"], t=s=>+s.slice(0,4)+(s.slice(5)-1)/12;
     const lines=ids.map((id,i)=>({id,c:colors[i],p:(m.history[id]||[]).map(([a,v])=>[t(a),v])})).filter(l=>l.p.length);
@@ -43,16 +64,22 @@ fetch("data.json",{cache:"no-store"}).then(r=>r.json()).then(d=>{
     for(let k=0;k<=4;k++){const v=y0+(y1-y0)*k/4;
       g+=`<line x1="40" x2="590" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--rule)"/><text x="0" y="${Y(v)+4}">${+v.toFixed(1)}%</text>`}
     for(let yr=Math.ceil(x0);yr<=x1;yr+=2) g+=`<text x="${X(yr)}" y="240" text-anchor="middle">${yr}</text>`;
-    return `<svg viewBox="0 0 610 248" role="img" aria-label="${m.label} over time">${g}`+
+    const dates=[...new Set(lines.flatMap(l=>m.history[l.id].map(h=>h[0])))].sort();
+    pending.push(box=>hover(box,dates.map(a=>X(t(a))),dates,lines.map(l=>{const by=new Map(m.history[l.id]);return {
+      name:d.places[l.id],color:l.c,y:i=>by.has(dates[i])?Y(by.get(dates[i])):null,
+      text:i=>by.has(dates[i])?by.get(dates[i]).toFixed(1)+"%":"n/a"}}),610));
+    return `<div class="hv"><svg viewBox="0 0 610 248" role="img" aria-label="${m.label} over time">${g}`+
       lines.map(l=>`<polyline stroke="${l.c}" points="${l.p.map(([a,v])=>X(a)+","+Y(v)).join(" ")}"/>`).join("")+
-      `</svg><small>${lines.map(l=>`<span style="color:${l.c}">━</span> ${d.places[l.id]}`).join(" &nbsp; ")}</small><br>`;
+      `</svg><small>${lines.map(l=>`<span style="color:${l.c}">━</span> ${d.places[l.id]}`).join(" &nbsp; ")}</small></div>`;
   };
   const draw=()=>{
+    pending=[];
     $("out").innerHTML=Object.values(d.metrics).map(m=>`<section><h2>${m.label}</h2><dl>`+
       [$("pick").value,"ca","us"].map(id=>{const x=m.values[id];
         const c=x&&x.chg!=null?`, ${x.chg>0?"+":""}${x.chg} pts from a year earlier`:"";
         return `<div><dt>${d.places[id]}</dt><dd>${x?fmt(x.v,m.unit):"n/a"}<small>${x?x.when+c:""}</small></dd></div>`}).join("")+
       `</dl>`+(m.history?chart(m,[$("pick").value,"ca","us"]):"")+`<small>Source: <a href="${m.url}">${m.source}</a></small></section>`).join("");
+    document.querySelectorAll(".hv").forEach((box,i)=>pending[i](box));
   };
   $("pick").onchange=draw; draw();
 }).catch(()=>$("status").textContent="No data yet. Run the “Update data” action in GitHub.");
