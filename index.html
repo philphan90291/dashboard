@@ -19,6 +19,11 @@ a{color:var(--mark)}
 svg{width:100%;height:auto;margin-top:.75rem}svg text{fill:var(--mute);font-size:13px}
 polyline{fill:none;stroke-width:2}
 .tip{position:absolute;top:0;background:var(--bg);color:var(--ink);border:1px solid var(--rule);padding:.35rem .6rem;font-size:.85rem;pointer-events:none;white-space:nowrap;font-variant-numeric:tabular-nums}
+.bars{position:relative;margin:.75rem 0}
+.bar{display:grid;grid-template-columns:11rem 1fr;gap:.5rem;align-items:center;font-size:.8rem;color:var(--mute);padding:2px 0;cursor:default}
+.bar i{display:block;height:.9rem;background:var(--rule)}
+.bar.on{color:var(--ink);font-weight:700}.bar.on i{background:var(--mark)}
+.bar:hover i{background:var(--ink)}
 </style>
 <h1>Bay Area vital statistics</h1>
 <p><a href="jobs.html">Jobs by county and city</a> · <a href="housing.html">Housing</a> · <a href="words.html">Headline words</a></p>
@@ -72,14 +77,29 @@ fetch("data.json",{cache:"no-store"}).then(r=>r.json()).then(d=>{
       lines.map(l=>`<polyline stroke="${l.c}" points="${l.p.map(([a,v])=>X(a)+","+Y(v)).join(" ")}"/>`).join("")+
       `</svg><small>${lines.map(l=>`<span style="color:${l.c}">━</span> ${d.places[l.id]}`).join(" &nbsp; ")}</small></div>`;
   };
+  // Figures with a single date get a bar for each place.
+  const bars=m=>{
+    const rows=Object.keys(d.places).filter(id=>m.values[id]&&!(m.label==="Population"&&(id==="ca"||id==="us")));
+    const top=Math.max(...rows.map(id=>m.values[id].v))||1;
+    return `<div class="bars">`+rows.map(id=>`<div class="bar${id===$("pick").value?" on":""}" data-tip="<b>${d.places[id]}</b><br>${fmt(m.values[id].v,m.unit)} (${m.values[id].when})">`+
+      `<span>${d.places[id]}</span><span><i style="width:${m.values[id].v/top*100}%"></i></span></div>`).join("")+`<div class="tip" hidden></div></div>`;
+  };
+  const readBars=box=>{
+    const tip=box.querySelector(".tip");
+    box.querySelectorAll(".bar").forEach(row=>{
+      row.onpointerenter=row.onpointerdown=()=>{tip.innerHTML=row.dataset.tip;tip.style.right="0";tip.style.top=row.offsetTop+"px";tip.hidden=false};
+    });
+    box.onpointerleave=e=>{if(e.pointerType==="mouse")tip.hidden=true};
+  };
   const draw=()=>{
     pending=[];
     $("out").innerHTML=Object.values(d.metrics).map(m=>`<section><h2>${m.label}</h2><dl>`+
       [$("pick").value,"ca","us"].map(id=>{const x=m.values[id];
         const c=x&&x.chg!=null?`, ${x.chg>0?"+":""}${x.chg} pts from a year earlier`:"";
         return `<div><dt>${d.places[id]}</dt><dd>${x?fmt(x.v,m.unit):"n/a"}<small>${x?x.when+c:""}</small></dd></div>`}).join("")+
-      `</dl>`+(m.history?chart(m,[$("pick").value,"ca","us"]):"")+`<small>Source: <a href="${m.url}">${m.source}</a></small></section>`).join("");
+      `</dl>`+(m.history?chart(m,[$("pick").value,"ca","us"]):bars(m))+`<small>Source: <a href="${m.url}">${m.source}</a></small></section>`).join("");
     document.querySelectorAll(".hv").forEach((box,i)=>pending[i](box));
+    document.querySelectorAll(".bars").forEach(readBars);
   };
   $("pick").onchange=draw; draw();
 }).catch(()=>$("status").textContent="No data yet. Run the “Update data” action in GitHub.");
