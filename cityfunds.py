@@ -25,15 +25,31 @@ def fetch(resource, params):
                 raise RuntimeError(f"{e} {detail} at {resource}") from None
             time.sleep(wait)
 
+def number(v):  # some cells hold the word NULL
+    try: return float(str(v).replace(",", "").replace("$", ""))
+    except ValueError: return None
+
+def columns(resource):
+    """The amount and population columns are not named the same in every file, so look."""
+    keys = sorted({k for row in fetch(resource, {"$limit": 50}) for k in row})
+    def pick(*words):
+        for word in words:
+            for k in sorted(keys, key=len):
+                if word in k: return k
+        raise RuntimeError(f"no {words[0]} column; columns are {keys}")
+    return pick("value", "amount", "total", "revenue", "expenditure"), pick("population")
+
 def grouped(resource):
     """Totals by place, year and fund. One year per request, because all years at once is a very big question."""
     # the columns may be stored as numbers or as text, so try each way of asking
-    ways, out = [(w, v) for w in ("fiscal_year={}", "fiscal_year='{}'") for v in ("value", "value::number")], []
+    amount, population = columns(resource)
+    ways, out = [(w + extra, v) for w in ("fiscal_year={}", "fiscal_year='{}'")
+                 for v, extra in ((amount, ""), (amount + "::number", ""), (amount + "::number", f" AND {amount} != 'NULL'"))], []
     for year in range(2003, date.today().year + 1):
         for i, (where, value) in enumerate(ways):
             try:
                 page = fetch(resource, {
-                    "$select": f"entity_name,fiscal_year,category,sum({value}) AS total,max(estimated_population) AS people",
+                    "$select": f"entity_name,fiscal_year,category,sum({value}) AS total,max({population}) AS people",
                     "$where": where.format(year), "$group": "entity_name,fiscal_year,category", "$limit": 50000})
                 break
             except RuntimeError as e:
@@ -47,10 +63,10 @@ def build(rows, watch):
     money, people, categories = {}, {}, {}
     for r in rows:
         name, year, cat = re.sub(r"\s+County$", "", r["entity_name"].strip()), str(r["fiscal_year"])[:4], r.get("category") or ""
-        amount = float(r.get("total") or 0)
+        amount = number(r.get("total")) or 0
         kept = not NOT_GOVERNMENTAL.search(cat)
         if year == "2023" and name in watch: categories.setdefault(name, {})[cat] = round(amount)
-        if r.get("people"): people[(name, year)] = float(r["people"])
+        if number(r.get("people")): people[(name, year)] = number(r["people"])
         if kept: money[(name, year)] = money.get((name, year), 0) + amount
     if not money: raise RuntimeError("no rows found")
     years = sorted({y for _, y in money})
@@ -71,10 +87,13 @@ def update(file, datasets, watch):
     try: old = json.load(open(file + ".json"))
     except (OSError, ValueError): old = {}
     new = {k: old[k] for k in datasets if k in old}
+    problems = {}
     for key, resource in datasets.items():
         try: new[key] = build(grouped(resource), watch)
         except Exception as e:
+            problems[key] = repr(e)[:600]  # saved too, so the reason can be read from the file
             print(f"::warning::State Controller {file} {key} failed: {e!r}")
+    if problems: new["problems"] = problems
     rev = new.get("revenue")
     if file == "cityfunds" and rev and "2023" in rev["labels"]:
         i = rev["labels"].index("2023")
@@ -84,7 +103,7 @@ def update(file, datasets, watch):
                 print(f"::warning::City funds check: {city} 2022-23 adds to {ours}, the Controller published {published}")
     if any(new.get(k) != old.get(k) for k in new):
         json.dump({"changed": datetime.now(timezone.utc).isoformat(), **new}, open(file + ".json", "w"))
-        print(f"{file}: saved " + ", ".join(f"{k} to {v['labels'][-1]}" for k, v in new.items()))
+        print(f"{file}: saved " + ", ".join(f"{k} to {new[k]['labels'][-1]}" for k in datasets if k in new))
     else:
         print(f"{file}: no new data")
 
