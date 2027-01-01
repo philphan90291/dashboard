@@ -32,10 +32,16 @@ def parse(rows):
         for k, v in months[m].items(): totals[k] = totals.get(k, 0) + v
     return {"labels": labels, "offenses": {k: [months[m].get(k, 0) for m in labels] for k in sorted(totals, key=lambda k: -totals[k])}}
 
-def main():
+SETS = {"mec.json": "s3fb-yrjp", "unhoused.json": "kemd-3zbq"}  # all records, then unhoused people
+
+def read(dataset):
     rows = []
     while True:
-        page = json.loads(fetch(URL + str(len(rows))))
+        page = json.loads(fetch(URL.replace("s3fb-yrjp", dataset) + str(len(rows))))
         rows += page
-        if len(page) < 50000: break
-    save("mec.json", parse(rows))
+        if len(page) < 50000: return rows
+
+def main():
+    for path, dataset in SETS.items():
+        try: save(path, parse(read(dataset)))
+        except Exception as e: print(f"::warning::{path} failed: {e!r}")
