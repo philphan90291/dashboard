@@ -110,12 +110,17 @@ def cities():
 def city_monthly():
     """Homes permitted by California city in each of the last 60 months."""
     today = date.today()
-    months = {}
+    months, failed = {}, []
     for back in range(60, 0, -1):
         y, m = divmod(today.year * 12 + today.month - 1 - back, 12)
-        got = city_file(f"we{y % 100:02d}{m + 1:02d}c.txt")
+        name = f"we{y % 100:02d}{m + 1:02d}c.txt"
+        try: got = city_file(name)
+        except Exception as e:  # one bad month should not lose the rest
+            failed.append(f"{name}: {e!r}"); continue
         if got: months[f"{y}-{m + 1:02d}"] = {n: sum(v) for n, v in got.items()}
-    if not months: raise RuntimeError("Census monthly place files not found")
+        else: failed.append(f"{name}: not found")
+    json.dump({"months_read": len(months), "problems": failed[:8]}, open("housing_debug.json", "w"), indent=1)
+    if not months: raise RuntimeError(f"Census monthly place files not read: {failed[:3]}")
     labels = sorted(months)
     names = sorted({n for v in months.values() for n in v})
     return {"labels": labels, "series": {n: [months[k].get(n) for k in labels] for n in names}}

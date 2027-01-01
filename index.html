@@ -2,418 +2,490 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Bay Area explorer</title>
+<title>Bay Area data</title>
 <style>
-:root{color-scheme:light dark;--bg:#f3f5f8;--card:#fff;--ink:#191919;--mute:#5f6670;--rule:#e1e5ea;--side:#14263d;--sideink:#c9d6e8;--c0:#257de0;--c1:#f47230;--c2:#00b894;--c3:#f2a600;--c4:#ee7fac}
-@media(prefers-color-scheme:dark){:root{--bg:#0f1012;--card:#191919;--ink:#efefef;--mute:#a4a4a4;--rule:#323232;--side:#101b2c;--c0:#338ced;--c1:#e76624;--c2:#00a888;--c3:#d28e05;--c4:#e24d8b}}
+:root{color-scheme:light dark;--bg:#f4f5f7;--card:#fff;--ink:#17191c;--mute:#5a616b;--rule:#dde1e6;--side:#14263d;--sideink:#c9d6e8;--c0:#1f6fd1;--c1:#d95f1e;--c2:#008f73;--c3:#a66f00;--c4:#b84a80;--c5:#6b55c4;--c6:#707784;--c7:#17191c;--up:#d95f1e;--down:#1f6fd1}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1012;--card:#191a1c;--ink:#eee;--mute:#a4a8ae;--rule:#33363b;--side:#101b2c;--c0:#4c9bf0;--c1:#f07b38;--c2:#1fb595;--c3:#d6980f;--c4:#e0689f;--c5:#9a86e8;--c6:#9aa1ad;--c7:#eee;--up:#f07b38;--down:#4c9bf0}}
 *{box-sizing:border-box}[hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 system-ui,sans-serif}
-.app{display:grid;grid-template-columns:12.5rem minmax(0,1fr);min-height:100vh}
-nav{background:var(--side);color:var(--sideink);padding:1rem .6rem}
-nav .in{position:sticky;top:1rem}nav strong{display:block;color:#fff;font-size:1.15rem;margin:0 .5rem 1rem}
-nav button,nav a{display:block;width:100%;text-align:left;background:none;border:0;border-radius:6px;color:inherit;padding:.45rem .6rem;text-decoration:none;font:inherit;cursor:pointer}
-nav button[aria-current=true]{background:#ffffff22;color:#fff;font-weight:600}
-main{padding:1rem 1.2rem 3rem;max-width:84rem;width:100%}
-h1{font-size:1.5rem;margin:0}h2{font-size:1.1rem;margin:1.6rem 0 .6rem}h3{font-size:.95rem;margin:0 0 .3rem;line-height:1.25}
-a{color:inherit}small{color:var(--mute)}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,sans-serif}
+.app{display:grid;grid-template-columns:13rem minmax(0,1fr);min-height:100vh}
+nav{background:var(--side);color:var(--sideink);padding:1rem .6rem}nav .in{position:sticky;top:1rem}
+nav strong{display:block;color:#fff;font-size:1.15rem;margin:0 .5rem .8rem}nav em{display:block;font-style:normal;font-size:.75rem;margin:.9rem .6rem .2rem;opacity:.7}
+nav a{display:block;border-radius:6px;color:inherit;padding:.35rem .6rem;text-decoration:none}nav a[aria-current=page]{background:#ffffff24;color:#fff;font-weight:600}
+main{padding:1rem 1.2rem 4rem;max-width:90rem;width:100%}
+h1{font-size:1.5rem;margin:0 0 .2rem}h2{font-size:1.15rem;margin:1.6rem 0 .5rem}h3{font-size:1rem;margin:0}
+a{color:inherit}small{color:var(--mute)}p{margin:.4rem 0}
 button,select,input{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--rule);border-radius:6px;padding:.3rem .6rem;max-width:100%}
-button{cursor:pointer}#focus button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button{cursor:pointer}button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .row{display:flex;flex-wrap:wrap;gap:.4rem;align-items:center;margin:.5rem 0}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(22rem,100%),1fr));gap:.9rem}
-.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(13.5rem,45%),1fr));gap:.7rem}
-.card,.tile{background:var(--card);border:1px solid var(--rule);border-radius:10px;padding:.85rem;min-width:0;position:relative;box-shadow:0 1px 3px #0000000d}
-.tile{text-align:left;display:block;width:100%;border-top:3px solid var(--c0)}.tile b{display:block;font-size:1.55rem;font-variant-numeric:tabular-nums}
-.tile span{display:block;font-size:.82rem}.tile .d{font-weight:600}.tile svg{height:34px;margin:.3rem 0}
-.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(24rem,100%),1fr));gap:.9rem;margin-top:.9rem}
-.big{font-size:1.7rem;font-weight:700;font-variant-numeric:tabular-nums}
+.card{background:var(--card);border:1px solid var(--rule);border-radius:10px;padding:.85rem;min-width:0;margin:.6rem 0}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:.9rem}
+th,td{border-bottom:1px solid var(--rule);padding:.35rem .55rem;text-align:right;vertical-align:top}
+th{font-size:.8rem;color:var(--mute);font-weight:600}td:first-child,th:first-child{text-align:left;position:sticky;left:0;background:var(--card);min-width:12rem}
+tr.group td{font-weight:700;background:var(--bg);border-top:2px solid var(--ink)}
+td small{display:block;font-size:.74rem;line-height:1.3}
+a.m{cursor:pointer;text-decoration:underline;text-underline-offset:2px}
+.up{color:var(--up)}.down{color:var(--down)}
+.flag{display:inline-block;font-size:.72rem;font-weight:700;border-radius:4px;padding:0 .35rem;border:1px solid currentColor;white-space:nowrap}
+.flag.alert{background:var(--ink);color:var(--card);border-color:var(--ink)}.flag.quiet{color:var(--mute);font-weight:400}
+.alerts{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(26rem,100%),1fr));gap:.8rem}
+.alert-card{background:var(--card);border:1px solid var(--rule);border-left:5px solid var(--up);border-radius:8px;padding:.8rem;min-width:0}.alert-card.down-c{border-left-color:var(--down)}
+.alert-card b.big{display:block;font-size:1.45rem;font-variant-numeric:tabular-nums}
 .key span{display:inline-block;margin-right:.8rem;font-size:.85rem}.key i{display:inline-block;width:.7rem;height:.7rem;margin-right:.25rem;border-radius:2px}
 svg{width:100%;height:auto;display:block}svg text{fill:var(--mute);font-size:12px}polyline{fill:none;stroke-width:2;stroke-linejoin:round}
-.plot{position:relative}.tip{position:absolute;top:0;background:var(--card);border:1px solid var(--rule);border-radius:6px;padding:.25rem .5rem;font-size:.82rem;pointer-events:none;white-space:nowrap;z-index:2;box-shadow:0 2px 8px #0003}
-table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}td,th{border-bottom:1px solid var(--rule);padding:.25rem .5rem;text-align:right}td:first-child,th:first-child{text-align:left}
-.scroll{overflow-x:auto}.heat{font-size:.85rem;min-width:40rem}.heat td{border:2px solid var(--card);text-align:center;white-space:nowrap}.heat th{text-align:center;vertical-align:bottom;font-weight:600}
-.heat td:first-child,.heat th:first-child{text-align:left;position:sticky;left:0;background:var(--card)}.heat a{cursor:pointer;text-decoration:underline}
-.bars{display:grid;grid-template-columns:minmax(7rem,14rem) 1fr 4.5rem;gap:.35rem .6rem;align-items:center;font-size:.85rem}
-.bars i{display:block;height:.75rem;border-radius:0 4px 4px 0;background:var(--c0)}.bars .div{position:relative;height:.75rem;border-left:0}
-.bars .div:before{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;border-left:1px solid var(--mute)}.bars .div i{position:absolute;top:0}
-.donut{display:flex;flex-wrap:wrap;gap:1rem;align-items:center}.donut svg{width:11rem;flex:none}
-#moves{padding-left:1.1rem;margin:0}#moves li{margin:.25rem 0}#moves a{cursor:pointer;text-decoration:underline}
-dialog{width:min(60rem,94vw);background:var(--card);color:var(--ink);border:1px solid var(--rule);border-radius:10px}
-.rank{display:grid;grid-template-columns:11rem 1fr 6rem;gap:.5rem;align-items:center;margin:.15rem 0}.rank div{height:.8rem;background:var(--c0);border-radius:0 4px 4px 0}.rank.me div{background:var(--c1)}.rank.me{font-weight:700}
-@media(max-width:48rem){.app{display:block}nav{padding:.5rem}nav .in{position:static;display:flex;flex-wrap:wrap;gap:.2rem}nav strong{width:100%;margin:0 .5rem .3rem}nav button,nav a{width:auto;padding:.25rem .5rem}main{padding:.8rem}.rank{grid-template-columns:8rem 1fr 5rem}}
+.plot{position:relative}.tip{position:absolute;top:0;background:var(--card);border:1px solid var(--rule);border-radius:6px;padding:.25rem .5rem;font-size:.82rem;pointer-events:none;white-space:nowrap;z-index:3;box-shadow:0 2px 8px #0003}
+.bars{display:grid;grid-template-columns:minmax(7rem,15rem) 1fr 6rem;gap:.3rem .6rem;align-items:center;font-size:.85rem}.bars i{display:block;height:.75rem;border-radius:0 4px 4px 0;background:var(--c0)}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(24rem,100%),1fr));gap:.8rem}
+@media(max-width:48rem){.app{display:block}nav{padding:.5rem}nav .in{position:static;display:flex;flex-wrap:wrap;gap:.15rem}nav strong{width:100%;margin:0 .5rem .2rem}nav em{display:none}nav a{padding:.2rem .45rem}main{padding:.7rem}td:first-child,th:first-child{min-width:9rem}}
 </style>
 <div class="app">
-<nav><div class="in"><strong>Bay Area data</strong><div id="tabs" style="display:contents"></div><a href="topics.html">Single-topic pages</a></div></nav>
-<main>
-<h1 id="heading">Bay Area explorer</h1>
-<div class="row" id="focus"></div>
-<div class="row"><input id="find" list="places" placeholder="Any California city or county"><datalist id="places"></datalist>
-<button id="add">Add to comparison</button><button id="only">Show on its own</button></div>
-<div class="row" id="chosen"></div>
-<div class="row">
- <select id="view" aria-label="View"><option value="level">Actual figures</option><option value="yoy">Change from a year earlier</option><option value="index">Indexed (start = 100)</option></select>
- <select id="range" aria-label="Period"><option value="2">Last 2 years</option><option value="5" selected>Last 5 years</option><option value="99">All years</option></select>
- <label><input type="checkbox" id="smooth"> Smooth monthly swings</label>
- <label><input type="checkbox" id="capita" checked> Counts per 100,000 residents</label>
+<nav><div class="in" id="nav"></div></nav>
+<main><div id="status" role="status">Loading figures…</div><div id="page"></div></main>
 </div>
-<p id="status">Loading figures…</p>
-<section id="overview">
- <h2 style="margin-top:.4rem">Updated daily or weekly</h2><div class="tiles" id="tiles0"></div>
- <h2>Updated monthly</h2><div class="tiles" id="tiles1"></div>
- <div class="card" style="margin-top:.9rem"><div class="row" style="margin-top:0"><strong>Trend</strong><select id="herom" aria-label="Measure for the large chart"></select></div><div id="herokey"></div><div class="plot" id="hero"></div><small id="heronote"></small></div>
- <h2>County map</h2>
- <div class="card"><div class="row" style="margin-top:0"><select id="mapm" aria-label="Measure on the map"></select><select id="mapv" aria-label="Map view"><option value="level">Latest figure</option><option value="yoy">Change from a year earlier</option></select><select id="mapa" aria-label="Map area"><option value="bay">Bay Area</option><option value="ca">All California</option></select></div>
- <div class="plot" id="map"></div><small id="mapnote"></small><details><summary>Show as a ranked table</summary><div id="maptable"></div></details></div>
- <h2>Scorecard: change from a year earlier</h2>
- <div class="card"><small>Orange is up and blue is down. Color shows direction, not whether it is good. Darker means larger compared with others in the same row. Click a measure to chart it, or a place to put it in focus.</small><div class="scroll" id="heat"></div><small>° county or metro figure, because there is no city one.</small></div>
- <div class="two" id="breaks"></div>
- <h2>What's moving</h2><div class="card"><p style="margin-top:0"><small>Monthly and quarterly changes come first, each group ordered by how unusual the change is. A lead to check, not a finding.</small></p><ul id="moves"></ul></div>
- <h2>Slower measures: quarterly and yearly</h2><div class="tiles" id="tiles2"></div>
-</section>
-<div id="groups"></div>
-<section id="compare">
-<h2>Rank Bay Area cities</h2>
-<div class="card"><div class="row" style="margin-top:0"><select id="rankm"></select><select id="rankv"><option value="level">Latest figure</option><option value="yoy">Change from a year earlier</option></select></div><div id="rank"></div></div>
-<h2>Look for relationships</h2>
-<p><small>Each dot is a Bay Area city. Two things moving together does not show that one causes the other.</small></p>
-<div class="row">Across <select id="sx"></select> up <select id="sy"></select></div><div class="card"><div class="plot" id="scatter"></div></div>
-</section>
-</main></div>
-<dialog id="dlg"><div class="row" style="justify-content:space-between"><h3 id="dt"></h3><button id="close">Close</button></div><div id="db"></div></dialog>
 <script>
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const FOCUS=["San Jose","Oakland","San Francisco","Santa Clara County","San Mateo County","Alameda County","Contra Costa County"];
-const BAY=["Alameda","Contra Costa","Marin","Napa","San Francisco","San Mateo","Santa Clara","Solano","Sonoma"].map(c=>c+" County");
 const MON="Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ");
+const BAY=["Alameda","Contra Costa","Marin","Napa","San Francisco","San Mateo","Santa Clara","Solano","Sonoma"].map(c=>c+" County");
+const KEY_CITIES=["San Jose","Oakland","San Francisco"], KEY_COUNTIES=["Santa Clara County","San Mateo County","Alameda County","Contra Costa County"];
+const CA="California", US="United States", REGION="Bay Area";
+const STATE_NAMES="Alabama,Alaska,Arizona,Arkansas,California,Colorado,Connecticut,Delaware,District of Columbia,Florida,Georgia,Hawaii,Idaho,Illinois,Indiana,Iowa,Kansas,Kentucky,Louisiana,Maine,Maryland,Massachusetts,Michigan,Minnesota,Mississippi,Missouri,Montana,Nebraska,Nevada,New Hampshire,New Jersey,New Mexico,New York,North Carolina,North Dakota,Ohio,Oklahoma,Oregon,Pennsylvania,Rhode Island,South Carolina,South Dakota,Tennessee,Texas,Utah,Vermont,Virginia,Washington,West Virginia,Wisconsin,Wyoming".split(",");
 const D={},PLACES={};
-let state={sel:["San Jose","Oakland","San Francisco","California"]};
-try{const h=JSON.parse(decodeURIComponent(location.hash.slice(1)));if(h.sel&&h.sel.length)state=h}catch(e){}
 
-// dates: "2026", "2026 Q3", "2026-11", "2026-12-31" -> a number of years, for lining series up
+// ---- dates: "2026", "2026 Q3", "2026-11", "2026-12-31"
 const when=l=>{let m;if(m=l.match(/^(\d{4}) Q(\d)/))return +m[1]+(m[2]-1)/4;if(m=l.match(/^(\d{4})-(\d\d)-(\d\d)/))return +m[1]+(m[2]-1)/12+(m[3]-1)/372;
   if(m=l.match(/^(\d{4})-(\d\d)/))return +m[1]+(m[2]-1)/12;return +l};
-const label=l=>{const m=l.match(/^(\d{4})-(\d\d)(-\d\d)?$/);return m?MON[m[2]-1]+(m[3]?" "+ +m[3].slice(1)+",":"")+" "+m[1]:l};
-const zip=(labels,values)=>labels.map((l,i)=>({l,t:when(l),v:values&&values[i]!=null?values[i]:null})).filter(p=>p.v!=null);
+const label=l=>{const m=l.match(/^(\d{4})-(\d\d)(-(\d\d))?$/);return m?MON[m[2]-1]+(m[4]?" "+ +m[4]+",":"")+" "+m[1]:l};
+const zip=(labels,values)=>labels&&values?labels.map((l,i)=>({l,t:when(l),v:values[i]==null?null:values[i]})).filter(p=>p.v!=null):[];
+const NOW=new Date(), now=NOW.getFullYear()+NOW.getMonth()/12;
+const done=(s,changed)=>s.filter(p=>p.l<String(changed).slice(0,7)); // drop a month still filling in
+const rolling=(s,n=12)=>{const out=[];for(let i=n-1;i<s.length;i++){if(Math.abs(s[i].t-s[i-n+1].t-(n-1)/12)>.02)continue;
+  let v=0;for(let j=i-n+1;j<=i;j++)v+=s[j].v;out.push({...s[i],v})}return out};
 
 // ---- places
-const P=n=>PLACES[n]||{name:n};
-const isCity=n=>P(n).kind==="city", isCounty=n=>P(n).kind==="county";
-const countyOf=n=>isCounty(n)?n:P(n).county;
-// a city falls back to its county when a source has no city figure; the card says so
-const local=(n,f,cityOk=true,countyOk=true)=>{if(isCity(n)&&cityOk){const s=f(n);if(s&&s.length)return{s,geo:n}}
-  if(isCounty(n)){const s=f(n);return s&&s.length?{s,geo:n}:null}
-  if(isCity(n)){if(!countyOk)return null;const c=countyOf(n),s=c&&f(c);return s&&s.length?{s,geo:c}:null}
-  const s=f(n);return s&&s.length?{s,geo:n}:null};
-const METRO={"Santa Clara County":"San Jose metro","San Francisco County":"San Francisco metro","San Mateo County":"San Francisco metro","Alameda County":"Oakland metro","Contra Costa County":"Oakland metro"};
+const kind=n=>n===REGION?"region":n===US?"nation":STATE_NAMES.includes(n)?"state":PLACES[n]?PLACES[n].kind:null;
+const countyOf=n=>kind(n)==="county"?n:PLACES[n]&&PLACES[n].county;
 const SJM="San Jose-Sunnyvale-Santa Clara MSA",SFM="San Francisco-San Mateo-Redwood City MD",OKM="Oakland-Fremont-Berkeley MD";
 const AREA={"Santa Clara County":SJM,"San Francisco County":SFM,"San Mateo County":SFM,"Alameda County":OKM,"Contra Costa County":OKM};
+const METRO={"Santa Clara County":"San Jose metro","San Francisco County":"San Francisco metro","San Mateo County":"San Francisco metro","Alameda County":"Oakland metro","Contra Costa County":"Oakland metro"};
 const STATIONS={"San Francisco":["Embarcadero","Montgomery","Powell","Civic Center","16th St. Mission","24th St. Mission","Glen Park","Balboa Park"],
- Oakland:["19th St. Oakland","12th St. Oakland","Lake Merritt","Fruitvale","Coliseum","MacArthur","Rockridge","West Oakland","Oakland airport"],
- "San Jose":["Berryessa/North San Jose"],Berkeley:["Downtown Berkeley","North Berkeley","Ashby"],Fremont:["Fremont","Warm Springs"],Hayward:["Hayward","South Hayward"],
- "San Leandro":["San Leandro","Bay Fair"],Concord:["Concord","North Concord"],"El Cerrito":["El Cerrito del Norte","El Cerrito Plaza"],"Walnut Creek":["Walnut Creek"],Richmond:["Richmond"],
- "Union City":["Union City"],Milpitas:["Milpitas"],"Daly City":["Daly City"],Millbrae:["Millbrae"],"San Bruno":["San Bruno"],"South San Francisco":["South San Francisco"]};
-const AIRPORT={"San Francisco":"San Francisco (SFO)",Oakland:"Oakland (OAK)","San Jose":"San Jose (SJC)"};
+ Oakland:["19th St. Oakland","12th St. Oakland","Lake Merritt","Fruitvale","Coliseum","MacArthur","Rockridge","West Oakland","Oakland airport"],"San Jose":["Berryessa/North San Jose"],Berkeley:["Downtown Berkeley","North Berkeley","Ashby"],Fremont:["Fremont","Warm Springs"]};
+const AIRPORT={"San Francisco":"San Francisco (SFO)",Oakland:"Oakland (OAK)","San Jose":"San Jose (SJC)","San Francisco County":"San Francisco (SFO)"};
 
-// ---- metrics: freq 0 daily/weekly, 1 monthly, 2 quarterly, 3 yearly
-const M=[];
-const add=(id,freq,topic,title,unit,file,get,extra={})=>M.push({id,freq,topic,title,unit,file,get,...extra});
-const table=(f,place,i)=>f.places[place]&&zip(f.labels,f.places[place][i]);
-const done=(s,f)=>s&&s.filter(p=>p.l<f.changed.slice(0,7)); // leave out a month that is still filling in
-const sj=(n,f)=>n==="San Jose"?{s:f(),geo:"San Jose"}:null;
-const sc=(n,f)=>countyOf(n)==="Santa Clara County"?{s:f(),geo:"Santa Clara County"}:null;
+// ---- metrics. freq: 0 daily/weekly, 1 monthly, 2 quarterly, 3 yearly
+const FREQ=["Updated daily or weekly","Updated monthly","Updated quarterly","Updated yearly"];
+const M=[], BYID={};
+const add=o=>{M.push(o);BYID[o.id]=o};
+const SRC={
+ edd:["California EDD, labor market data","https://data.ca.gov/organization/california-employment-development-department"],
+ bls:["U.S. Bureau of Labor Statistics","https://www.bls.gov/data/"],
+ bps:["U.S. Census Building Permits Survey","https://www.census.gov/construction/bps/"],
+ acs:["U.S. Census American Community Survey, 5-year","https://www.census.gov/programs-surveys/acs"],
+ fhfa:["FHFA House Price Index","https://www.fhfa.gov/data/hpi"],
+ fred:["Freddie Mac mortgage survey","https://www.freddiemac.com/pmms"],
+ fbi:["FBI Crime Data Explorer","https://cde.ucr.cjis.gov/"],
+ doj:["California Department of Justice (OpenJustice)","https://openjustice.doj.ca.gov/"],
+ sjpd:["San Jose Police calls, city open data","https://data.sanjoseca.gov/"],
+ mec:["Santa Clara County Medical Examiner, county open data","https://data.sccgov.org/"],
+ bart:["BART ridership reports","https://www.bart.gov/about/reports/ridership"],
+ air:["DataSF and airport passenger data","https://data.sfgov.org/"],
+ cdc:["CDC provisional death data","https://www.cdc.gov/nchs/nvss/vsrr/provisional-tables.htm"],
+ cdph:["California Department of Public Health","https://data.chhs.ca.gov/"],
+ sec:["SEC Form D filings","https://www.sec.gov/data-research/sec-markets-data/form-d-data-sets"],
+ dof:["California Department of Finance","https://dof.ca.gov/forecasting/demographics/estimates/"],
+ cdtfa:["California Tax and Fee Administration","https://www.cdtfa.ca.gov/dataportal/"],
+ sco:["California State Controller","https://bythenumbers.sco.ca.gov/"],
+ bea:["U.S. Bureau of Economic Analysis","https://www.bea.gov/data/gdp"],
+ ccrs:["California Highway Patrol crash records","https://data.ca.gov/dataset/ccrs"],
+ cde:["California Department of Education","https://caaspp-elpac.ets.org/"],
+ epa:["U.S. EPA air quality","https://www.epa.gov/outdoor-air-quality-data"],
+ hud:["Homeless Data Integration System, Cal ICH","https://data.ca.gov/dataset/homelessness-demographics"],
+ cbp:["U.S. Census County Business Patterns","https://www.census.gov/programs-surveys/cbp.html"]};
 
-add("calls",0,"Safety","Police calls for service","n","calls",(n,f)=>sj(n,()=>done(zip(f.labels,f.offenses["All calls"]),f)),{count:1,page:"calls.html",note:"Calls, not confirmed crimes. San Jose only."});
-add("meall",0,"Health","Deaths reported to the medical examiner","n","mec",(n,f)=>sc(n,()=>done(zip(f.labels,f.offenses["All records"]),f)),{count:1,page:"mec.html"});
-add("mefent",0,"Health","Medical examiner cases mentioning fentanyl","n","mec",(n,f)=>sc(n,()=>done(zip(f.labels,f.offenses["Cause of death mentions fentanyl"]),f).slice(0,-2)),{count:1,page:"mec.html",note:"The newest two months are left out because cases are still open."});
-add("meuh",0,"Homelessness","Deaths of unhoused people reported to the medical examiner","n","unhoused",(n,f)=>sc(n,()=>done(zip(f.labels,f.offenses["All records"]),f)),{count:1,page:"unhoused.html"});
-add("mortgage",0,"Housing","30-year mortgage rate","%","housing",(n,f)=>({s:zip(f.rates.labels,f.rates.series["30-year fixed"]),geo:"United States"}),{same:1,page:"housing.html"});
+// state and national figures (compare.json)
+const cmp=(k,n)=>{const s=D.compare&&D.compare.series[k];if(!s||!s.places[n])return null;return{s:zip(s.labels,s.places[n]),moe:s.moe&&s.moe[n]&&Object.fromEntries(s.labels.map((l,i)=>[l,s.moe[n][i]])),geo:n}};
+const isState=n=>kind(n)==="state"||n===US;
+const got=(s,geo,extra)=>s&&s.length?{s,geo,...extra}:null;
+const sumRegion=f=>{const all=BAY.map(f);if(all.some(x=>!x||!x.length))return null;
+  const maps=all.map(s=>new Map(s.map(p=>[p.l,p.v])));return all[0].filter(p=>maps.every(m=>m.has(p.l))).map(p=>({...p,v:maps.reduce((a,m)=>a+m.get(p.l),0)}))};
+// city first; if the source has no city figure, its county (and the page says so)
+const cityThenCounty=(n,f,fallback=true)=>{const k=kind(n);if(k==="city"){const a=f(n);if(a&&a.length)return{s:a,geo:n};if(!fallback)return null;const c=countyOf(n),b=c&&f(c);return b&&b.length?{s:b,geo:c}:null}
+  const a=f(n);return a&&a.length?{s:a,geo:n}:null};
 
-const job=(f,n,k)=>{const a=D.jobIndex[n];return a&&zip(f.months,a[k])};
-add("unemp",1,"Jobs","Unemployment rate","%","jobs",(n,f)=>local(n,x=>job(f,x,"rate")),{page:"jobs.html",note:"Not seasonally adjusted."});
-add("employed",1,"Jobs","Employed residents","n","jobs",(n,f)=>local(n,x=>job(f,x,"employed"),true,false),{page:"jobs.html"});
-for(const [id,key,title] of [["payroll","Total Nonfarm","Payroll jobs"],["info","Information","Information industry jobs"],["prof","Professional, Scientific, and Technical Services","Professional and technical jobs"],["constr","Construction","Construction jobs"],["leisure","Leisure and Hospitality","Leisure and hospitality jobs"]])
-  add(id,1,"Jobs",title,"n","ces",(n,f)=>{const a=n==="California"?n:AREA[countyOf(n)];return a&&f.areas[a]?{s:zip(f.months,f.areas[a][key]),geo:a}:null},{page:"jobs.html",note:"Metro-area figures; the state no longer has current county ones in this file."});
-const last12=a=>a&&a.map((_,i)=>{const w=a.slice(i-11,i+1);return i<11||w.some(v=>v==null)?null:w.reduce((x,y)=>x+y,0)});
-add("cityunits12",1,"Housing","Homes permitted in the city, past 12 months","n","housing",(n,f)=>local(n,x=>f.city_monthly&&f.city_monthly.series[x]&&zip(f.city_monthly.labels,last12(f.city_monthly.series[x])),true,false),{count:1,page:"housing.html",note:"U.S. Census Building Permits Survey. Each point adds up the 12 months ending then."});
-add("units",1,"Housing","Homes permitted countywide, by month","n","housing",(n,f)=>local(n,x=>zip(f.permits.monthly.labels,f.permits.monthly.series[x]),false),{count:1,page:"housing.html"});
-add("bart",1,"Transportation","BART average weekday entries","n","bart",(n,f)=>{const st=STATIONS[n];if(!st)return null;
-  const rows=st.map(s=>f.places[s]&&f.places[s][0]).filter(Boolean);if(rows.length!==st.length)return null;
-  return{s:zip(f.labels,f.labels.map((l,i)=>rows.some(r=>r[i]==null)?null:rows.reduce((a,r)=>a+r[i],0))),geo:n}},{page:"bart.html"});
-add("air",1,"Transportation","Airline passengers departing","n","airports",(n,f)=>AIRPORT[n]?{s:table(f,AIRPORT[n],0),geo:AIRPORT[n]}:null,{page:"airports.html"});
-add("deaths",1,"Health","Deaths, all causes","n","deaths_recent",(n,f)=>local(n,x=>{const s=table(f,x,0);return s&&s.slice(0,-3)},false),{count:1,page:"deaths.html",note:"Provisional. The newest three months are left out as too incomplete."});
-add("od",1,"Health","Overdose deaths, past 12 months","n","overdose",(n,f)=>local(n,x=>table(f,x.replace(/ County$/,""),0),false),{count:1,page:"overdose.html",note:"Provisional."});
+const jobsRow=n=>D.jobIndex[n];
+const jobsSeries=(n,k)=>{const a=jobsRow(n);return a?zip(D.jobs.months,a[k]):null};
+add({id:"unemp",title:"Unemployment rate",unit:"%",freq:1,topic:"Jobs",mat:{pts:.5},note:"Not seasonally adjusted.",
+  get(n){if(kind(n)==="state"&&n!==CA||n===US){const r=cmp("unemp",n);return r&&{...r,src:SRC.bls}}
+    if(n===REGION){const u=D.jobs&&sumRegion(c=>jobsSeries(c,"unemployed")),f=D.jobs&&sumRegion(c=>jobsSeries(c,"force"));if(!u||!f)return null;
+      const m=new Map(f.map(p=>[p.l,p.v]));return got(u.filter(p=>m.get(p.l)).map(p=>({...p,v:Math.round(1000*p.v/m.get(p.l))/10})),n,{src:SRC.edd})}
+    if(!D.jobs)return null;const r=cityThenCounty(n,x=>jobsSeries(x,"rate"));return r&&{...r,src:SRC.edd}}});
+add({id:"employed",title:"Employed residents",unit:"n",freq:1,topic:"Jobs",mat:{pct:2},
+  get(n){if(kind(n)==="state"&&n!==CA||n===US){const r=cmp("employed",n);return r&&{...r,src:SRC.bls}}
+    if(!D.jobs)return null;const s=n===REGION?sumRegion(c=>jobsSeries(c,"employed")):jobsSeries(n,"employed");return got(s,n,{src:SRC.edd})}});
+const cesSeries=(a,k)=>D.ces&&D.ces.areas[a]?zip(D.ces.months,D.ces.areas[a][k]):null;
+for(const [id,key,title] of [["jobs","Total Nonfarm","Payroll jobs"],["info","Information","Information industry jobs"],["prof","Professional, Scientific, and Technical Services","Professional and technical jobs"],["constr","Construction","Construction jobs"],["leisure","Leisure and Hospitality","Leisure and hospitality jobs"]])
+  add({id,title,unit:"n",freq:1,topic:"Jobs",mat:{pct:id==="jobs"?1.5:4},note:"Counted where people work. Local figures cover a metro area, not a city.",
+    get(n){if(isState(n)&&!(n===CA&&cesSeries(CA,key))){if(id!=="jobs")return null;const r=cmp("jobs",n);return r&&{...r,src:SRC.bls}}
+      if(n===CA)return got(cesSeries(CA,key),CA,{src:SRC.edd});const a=AREA[countyOf(n)];return a?got(cesSeries(a,key),a,{src:SRC.edd}):null}});
 
-const metro=n=>n==="California"||n==="United States"?n:METRO[countyOf(n)];
-add("hpi",2,"Housing","Home price index","n","housing",(n,f)=>{const m=metro(n);return m?{s:zip(f.prices.labels,f.prices.series[m]),geo:m}:null},{page:"housing.html",note:"Index levels differ by area, so compare with the indexed or year-over-year view.",relative:1});
-const qcew=(n,f,i)=>local(n,x=>f.areas[x]&&zip(f.quarters,f.areas[x]["All jobs"][i]),false);
-add("wage",2,"Jobs","Average weekly wage","$","wages",(n,f)=>qcew(n,f,1),{page:"jobs.html",note:"Bonuses and stock pay can swing a single quarter."});
-const vc=(n,f,i)=>{const q=Object.keys(f.quarters).sort(),known=q.some(k=>f.quarters[k].areas[n]);if(!known)return null;
-  return zip(q,q.map(k=>{const a=f.quarters[k].areas[n];return a&&a["All industries"]?a["All industries"][i]:0}))};
-const yearSum=s=>s&&s.slice(3).map((p,i)=>({...p,v:s[i].v+s[i+1].v+s[i+2].v+p.v}));
-add("vcd",2,"Economy","Private capital raised, past 4 quarters (SEC Form D)","$","vc",(n,f)=>local(n,x=>yearSum(vc(x,f,1))),{count:1,page:"vc.html",note:"Company filings, not a venture capital count."});
-add("vcn",2,"Economy","New private capital filings, past 4 quarters","n","vc",(n,f)=>local(n,x=>yearSum(vc(x,f,0))),{count:1,page:"vc.html"});
+const h=()=>D.housing||{};
+const cityPermits12=n=>{const c=h().city_monthly;return c&&c.series[n]?rolling(zip(c.labels,c.series[n])):null};
+const countyPermits12=n=>{const c=h().permits&&h().permits.monthly;return c&&c.series[n]?rolling(zip(c.labels,c.series[n])):null};
+add({id:"permits12",title:"Homes permitted, past 12 months",unit:"n",freq:1,topic:"Housing",events:1,mat:{pct:25},note:"Each point adds up the 12 months ending then. Large projects make this lumpy.",
+  get(n){if(isState(n)){const r=cmp("permits_monthly",n);return r&&got(rolling(r.s),n,{src:SRC.bps})}
+    if(n===REGION)return got(sumRegion(countyPermits12),n,{src:SRC.bps});
+    if(kind(n)==="county")return got(countyPermits12(n),n,{src:SRC.bps});return got(cityPermits12(n),n,{src:SRC.bps})}});
+add({id:"permitsy",title:"Homes permitted, calendar year",unit:"n",freq:3,topic:"Housing",events:1,mat:{pct:25},
+  get(n){if(isState(n)&&n!==CA){const r=cmp("permits_annual",n);return r&&{...r,src:SRC.bps}}
+    const a=h().permits&&h().permits.annual,c=h().cities;
+    const one=x=>kind(x)==="city"?c&&zip(c.labels,c.series[x]):a&&zip(a.labels,a.series[x]);
+    return got(n===REGION?sumRegion(one):one(n),n,{src:SRC.bps})||(n===CA?cmp("permits_annual",n)&&{...cmp("permits_annual",n),src:SRC.bps}:null)}});
+add({id:"mortgage",title:"30-year mortgage rate (national)",unit:"%",freq:0,topic:"Housing",mat:{pts:.75},national:1,
+  get(n){const r=h().rates;return r?got(zip(r.labels,r.series["30-year fixed"]),US,{src:SRC.fred}):null}});
+add({id:"hpi",title:"Home price index",unit:"n",freq:2,topic:"Housing",mat:{pct:5},index:1,note:"An index, not a price. Compare percentage changes between places, not levels. Local figures are for a metro area.",
+  get(n){if(isState(n)&&n!==CA){const r=cmp("hpi",n);return r&&{...r,src:SRC.fhfa}}
+    const m=n===CA?CA:METRO[countyOf(n)],p=h().prices;return m&&p?got(zip(p.labels,p.series[m]),m,{src:SRC.fhfa}):null}});
 
-const crime=(k)=>(n,f)=>{const d=f.data[k]&&f.data[k][n];return d?{s:zip(f.years,d.rate),geo:n}:null};
-add("violent",3,"Safety","Violent crimes per 100,000 residents","n","crime",crime("V"),{page:"crime.html"});
-add("property",3,"Safety","Property crimes per 100,000 residents","n","crime",crime("P"),{page:"crime.html"});
-add("cleared",3,"Safety","Share of violent crimes cleared","%","solved",(n,f)=>local(n,x=>table(f,isCounty(x)?x+" (all agencies)":x==="California"?"California (all agencies)":x,0),true,false),{page:"solved.html"});
-const acs=(n,f,i)=>f.places[n]&&zip(f.labels,f.places[n].map(v=>v?v[i]:null));
-add("rent",3,"Housing","Median rent","$","rent",(n,f)=>local(n,x=>acs(x,f,4),true,false),{page:"rent.html",note:"Census 5-year averages."});
-add("burden",3,"Housing","Renters paying 30% or more of income","%","rent",(n,f)=>local(n,x=>acs(x,f,0),true,false),{page:"rent.html"});
-add("income",3,"People","Median household income","$","people",(n,f)=>local(n,x=>acs(x,f,0),true,false),{page:"people.html"});
-add("poverty",3,"People","People below the poverty line","%","people",(n,f)=>local(n,x=>acs(x,f,2),true,false),{page:"people.html"});
-add("cityunits",3,"Housing","Housing units permitted (city, yearly)","n","housing",(n,f)=>local(n,x=>zip(f.cities.labels,f.cities.series[x]),true,false),{count:1,page:"housing.html"});
-add("traffic",3,"Safety","Traffic deaths","n","traffic",(n,f)=>local(n,x=>{const s=table(f,x,0);return s&&s.filter(p=>+p.l<+f.changed.slice(0,4)-1)},true,false),{count:1,page:"traffic.html",note:"The newest year is left out until it is complete."});
-add("salestax",3,"Economy","Taxable sales per resident","$","salestax",(n,f)=>local(n,x=>zip(f.sales.labels,f.sales.percapita[x]),true,false),{page:"salestax.html"});
-add("spend",3,"Government","City spending per resident","$","cityfunds",(n,f)=>{const s=f.spending,v=n==="California"?s.statepercapita:s.percapita[n];return v&&!isCounty(n)?{s:zip(s.labels,v),geo:n}:null},{page:"cityfunds.html",note:"San Francisco is a combined city and county, so its figure covers more services."});
-add("pop",3,"People","Population","n","pop",(n,f)=>local(n,x=>table(f,x,0),true,false),{page:"population.html"});
+const acs=(id,title,unit,topic,file,idx,mat,cmpKey)=>add({id,title,unit,freq:3,topic,mat,acs:1,note:"5-year survey average. Only periods five or more years apart can be compared.",
+  get(n){if(isState(n)&&n!==CA){const r=cmp(cmpKey||id,n);return r&&{...r,src:SRC.acs}}
+    const f=D[file];if(!f||!f.places[n])return null;const rows=f.places[n],s=zip(f.labels,rows.map(v=>v?v[idx]:null));
+    return got(s,n,{src:SRC.acs,moe:Object.fromEntries(f.labels.map((l,i)=>[l,rows[i]?rows[i][idx+1]:null]))})}});
+acs("rent","Median rent","$","Housing","rent",4,{pct:5});
+acs("burden","Renters paying 30% or more of income","%","Housing","rent",0,{pts:2});
+acs("income","Median household income","$","People","people",0,{pct:5});
+acs("poverty","People below the poverty line","%","People","people",2,{pts:1});
+acs("homevalue","Median home value (owners' estimate)","$","Housing","people",4,{pct:5});
+acs("degree","Adults with a bachelor's degree or more","%","People","people",6,{pts:2});
+acs("uninsured","People without health insurance","%","Health","people",8,{pts:1});
+acs("athome","Workers who work from home","%","Jobs","people",10,{pts:2});
 
-// ---- figures
-const popAt=(geo,t)=>{const s=D.pop&&D.pop.places[geo];if(!s)return null;const years=D.pop.labels.map(Number);let i=years.findIndex(y=>y>=Math.floor(t));if(i<0)i=years.length-1;return s[0][i]};
-const series=(m,n,capita)=>{const f=D[m.file];if(!f)return null;let r;try{r=m.get(n,f)}catch(e){return null}
-  if(!r||!r.s||!r.s.length)return null;
-  if(capita&&m.count){const s=r.s.map(p=>{const k=popAt(r.geo,p.t);return k?{...p,v:p.v*100000/k}:null}).filter(Boolean);return s.length?{s,geo:r.geo}:null}
-  return r};
-const back=(s,p)=>s.find(q=>Math.abs(q.t-(p.t-1))<.02);
-const change=(m,p,q)=>m.unit==="%"?p.v-q.v:q.v?100*(p.v/q.v-1):null;
-const yoy=(m,s)=>s.map(p=>{const q=back(s,p),v=q?change(m,p,q):null;return v==null?null:{...p,v}}).filter(Boolean);
-const smooth=s=>s.map((p,i)=>{const w=s.slice(Math.max(0,i-11),i+1);return i>=11?{...p,v:w.reduce((a,q)=>a+q.v,0)/12}:null}).filter(Boolean);
-const short=v=>{const a=Math.abs(v);return a>=1e9?(v/1e9).toFixed(1)+"B":a>=1e6?(v/1e6).toFixed(1)+"M":a>=1e4?(v/1e3).toFixed(0)+"K":(+v.toFixed(a<10?2:a<100?1:0)).toLocaleString("en-US")};
-const fmt=(unit,view)=>v=>view==="yoy"?(v>0?"+":"")+v.toFixed(1)+(unit==="%"?" pts":"%"):view==="index"&&unit!=="%"?v.toFixed(1):unit==="$"?"$"+short(v):unit==="%"?v.toFixed(1)+"%":short(v);
-const title=m=>m.title+($("capita").checked&&m.count?" per 100,000 residents":"");
+// demographics.json holds one series per measure: places[name][measure][year]
+// San Francisco is one government: where a source has no county row, the city row is the same area
+const tab=(file,n,i)=>{const f=D[file];if(!f)return null;const r=f.places[n]||(n==="San Francisco County"?f.places["San Francisco"]:null);return r&&r[i]?zip(f.labels,r[i]):null};
+add({id:"pop",title:"Population",unit:"n",freq:3,topic:"People",mat:{pct:1},
+  get(n){if(isState(n)&&n!==CA){const r=cmp("pop",n);return r&&{...r,src:SRC.acs}}
+    const one=x=>tab("pop",x,0);return got(n===REGION?sumRegion(one):one(n),n,{src:SRC.dof})||(n===CA&&cmp("pop",n)?{...cmp("pop",n),src:SRC.acs}:null)}});
+["Median age","Hispanic or Latino","White, not Hispanic","Black, not Hispanic","Asian, not Hispanic","Born outside the United States","Occupied homes that are rented"].forEach((t,i)=>
+  add({id:"demo"+i,title:t,unit:i?"%":"n",freq:3,topic:"People",acs:1,mat:{pts:2},get(n){return got(tab("demographics",n,i),n,{src:SRC.acs})}}));
 
-function prepared(m){ // one line per chosen place; places that share a figure share a line
-  const view=$("view").value,seen={},out=[];
-  state.sel.forEach((n,i)=>{const r=series(m,n,$("capita").checked);if(!r)return;
-    if(seen[r.geo]){seen[r.geo].names.push(n);return}
-    let s=r.s;if($("smooth").checked&&m.freq<2&&/^\d{4}-\d\d$/.test(s[0].l))s=smooth(s);
-    if(view==="yoy")s=yoy(m,s);
-    const line={geo:r.geo,names:[n],color:`var(--c${i%5})`,s};seen[r.geo]=line;out.push(line)});
-  const end=Math.max(...out.flatMap(l=>l.s.map(p=>p.t))),from=end-+$("range").value;
-  out.forEach(l=>{l.s=l.s.filter(p=>p.t>=from)});
-  if(view==="index"&&m.unit!=="%"){const start=Math.max(...out.filter(l=>l.s.length).map(l=>l.s[0].t));
-    out.forEach(l=>{l.s=l.s.filter(p=>p.t>=start);const b=l.s.length&&l.s[0].v;l.s=b?l.s.map(p=>({...p,v:100*p.v/b})):[]})}
-  return out.filter(l=>l.s.length)}
+const crime=(id,code,title)=>add({id,title,unit:"n",freq:3,topic:"Safety",mat:{pct:10},rate:1,noalert:1,note:"Rate per 100,000 residents. Police reporting practices change.",
+  get(n){if(isState(n)&&n!==CA){const r=cmp(id,n);return r&&{...r,src:SRC.fbi}}
+    const d=D.crime&&D.crime.data[code]&&D.crime.data[code][n];
+    if(!d)return n===CA&&cmp(id,n)?{...cmp(id,n),src:SRC.fbi}:null;
+    return got(zip(D.crime.years,d.rate),n,{src:SRC.fbi,counts:Object.fromEntries(D.crime.years.map((y,i)=>[y,d.count[i]]))})}});
+crime("violent","V","Violent crime rate"); crime("property","P","Property crime rate");
+const solvedName=n=>kind(n)==="county"?n+" (all agencies)":n===CA?"California (all agencies)":n;
+for(const [id,i,title,unit,events] of [["vcount",1,"Violent crimes reported","n",1],["pcount",3,"Property crimes reported","n",1],["homicides",5,"Homicides reported","n",1],["cleared",0,"Violent crimes cleared","%",0],["pcleared",2,"Property crimes cleared","%",0]])
+  add({id,title,unit,freq:3,topic:"Safety",events,mat:unit==="%"?{pts:5}:{pct:10},note:"From all police and sheriff agencies in the area.",get(n){const one=x=>tab("solved",solvedName(x),i);return got(n===REGION?(unit==="n"?sumRegion(one):null):one(n),n,{src:SRC.doj})}});
+add({id:"traffic",title:"Traffic deaths",unit:"n",freq:3,topic:"Safety",events:1,mat:{pct:15},note:"The newest year is left out until complete.",
+  get(n){const one=x=>{const s=tab("traffic",x,0);return s&&s.filter(p=>p.t<+D.traffic.changed.slice(0,4)-1)};return got(n===REGION?sumRegion(one):one(n),n,{src:SRC.ccrs})}});
 
-const name=l=>l.names.length===1&&l.names[0]===l.geo?l.geo:l.geo+" ("+(l.names.includes(l.geo)?"":"for ")+l.names.join(", ")+")";
-const keys=lines=>'<div class="key">'+lines.map(l=>`<span><i style="background:${l.color}"></i>${esc(name(l))}</span>`).join("")+"</div>";
+const sjOnly=(n,s)=>n==="San Jose"?got(s,n,{src:SRC.sjpd}):null;
+add({id:"calls",title:"Police calls for service, past 12 months",unit:"n",freq:0,topic:"Safety",events:1,mat:{pct:10},note:"Calls, not confirmed crimes. San Jose only. March 2026 shows an unexplained spike.",
+  get(n){const c=D.calls;return c?sjOnly(n,rolling(done(zip(c.labels,c.offenses["All calls"]),c.changed))):null}});
+for(const [id,file,key,title,lag,mat] of [["meall","mec","All records","Deaths reported to the medical examiner, past 12 months",0,10],["fent","mec","Cause of death mentions fentanyl","Medical examiner deaths mentioning fentanyl, past 12 months",2,15],["unhoused","unhoused","All records","Deaths of unhoused people, past 12 months",0,15]])
+  add({id,title,unit:"n",freq:0,topic:id==="unhoused"?"Homelessness":"Health",events:1,mat:{pct:mat},note:lag?"The newest two months are left out while cases are open.":"",
+    get(n){const f=D[file];if(!f||n!=="Santa Clara County"&&!(kind(n)==="city"&&countyOf(n)==="Santa Clara County"))return null;let s=done(zip(f.labels,f.offenses[key]),f.changed);if(lag)s=s.slice(0,-lag);return got(rolling(s),"Santa Clara County",{src:SRC.mec})}});
+const deaths12=n=>{const s=tab("deaths_recent",n,0);return s?rolling(s.slice(0,-3)):null};
+add({id:"deaths12",title:"Deaths from all causes, past 12 months",unit:"n",freq:1,topic:"Health",events:1,mat:{pct:8},note:"Provisional. The newest three months are left out.",
+  get(n){if(n===REGION)return got(sumRegion(deaths12),n,{src:SRC.cdph});if(kind(n)==="city"){const c=countyOf(n);return got(deaths12(c),c,{src:SRC.cdph})}return got(deaths12(n),n,{src:SRC.cdph})}});
+add({id:"deathsy",title:"Deaths from all causes, calendar year",unit:"n",freq:3,topic:"Health",events:1,mat:{pct:8},
+  get(n){const one=x=>tab("deaths",x,0);if(n===REGION)return got(sumRegion(one),n,{src:SRC.cdph});const c=kind(n)==="city"?countyOf(n):n;return got(one(c),c,{src:SRC.cdph})}});
+const od=n=>tab("overdose",n.replace(/ County$/,""),0);
+add({id:"overdose",title:"Drug overdose deaths, past 12 months",unit:"n",freq:1,topic:"Health",events:1,mat:{pct:15},note:"Provisional, and published months late.",
+  get(n){if(n===REGION)return got(sumRegion(od),n,{src:SRC.cdc});if(n===CA||n===US)return null;const c=kind(n)==="city"?countyOf(n):n;return c?got(od(c),c,{src:SRC.cdc}):null}});
+add({id:"bart",title:"BART average weekday entries",unit:"n",freq:1,topic:"Transportation",mat:{pct:10},note:"Only stations inside the city; San Jose has one, Berryessa.",
+  get(n){const st=STATIONS[n],f=D.bart;if(!st||!f)return null;const rows=st.map(s=>f.places[s]&&f.places[s][0]);if(rows.some(r=>!r))return null;
+    return got(zip(f.labels,f.labels.map((l,i)=>rows.some(r=>r[i]==null)?null:rows.reduce((a,r)=>a+r[i],0))),n,{src:SRC.bart})}});
+add({id:"air",title:"Airline passengers departing, past 12 months",unit:"n",freq:1,topic:"Transportation",mat:{pct:5},
+  get(n){const a=AIRPORT[n],s=a&&tab("airports",a,0);return s?got(rolling(s),a,{src:SRC.air}):null}});
+add({id:"water",title:"Home water use, gallons per person per day",unit:"n",freq:1,topic:"Environment",mat:{pct:10},
+  get(n){const u={"San Jose":"San Jose Water Company","Oakland":"East Bay Municipal Utilities District","San Francisco":"San Francisco Public Utilities Commission"}[n],s=u&&tab("water",u,0);return s?got(s,u,{src:["State Water Resources Control Board","https://www.waterboards.ca.gov/water_issues/programs/conservation_portal/"]}):null}});
 
-function draw(el,lines,f,W,H,bars){
-  bars=bars&&lines.length===1&&lines[0].s.length>1&&lines[0].s.length<=72&&$("view").value==="level";
-  const all=lines.flatMap(l=>l.s);if(!all.length){el.textContent="Not enough history for this view.";return}
-  let lo=Math.min(...all.map(p=>p.v)),hi=Math.max(...all.map(p=>p.v));const pad=(hi-lo)*.08||Math.abs(hi)*.1||1;hi+=pad;lo=bars?Math.min(0,lo):lo>=0?Math.max(0,lo-pad):lo-pad;
-  const t0=Math.min(...all.map(p=>p.t)),t1=Math.max(...all.map(p=>p.t)),inset=bars?(W-56)/lines[0].s.length/2:0,X=t=>46+inset+(t1===t0?.5:(t-t0)/(t1-t0))*(W-56-2*inset),Y=v=>8+(hi-v)/(hi-lo)*(H-30);
-  let g="";for(let i=0;i<4;i++){const v=lo+(hi-lo)*i/3;g+=`<line x1="46" x2="${W-10}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--rule)"/><text x="42" y="${Y(v)+4}" text-anchor="end">${f(v)}</text>`}
+const wageAt=(n,i)=>{const f=D.wages,a=f&&f.areas[n];return a&&a["All jobs"]?zip(f.quarters,a["All jobs"][i]):null};
+add({id:"wage",title:"Average weekly wage",unit:"$",freq:2,topic:"Jobs",mat:{pct:5},note:"Bonuses and stock pay can swing one quarter.",
+  get(n){if(n===REGION){const emp=sumRegion(c=>wageAt(c,0)),pay=sumRegion(c=>{const e=wageAt(c,0),w=wageAt(c,1);if(!e||!w)return null;const m=new Map(w.map(p=>[p.l,p.v]));return e.filter(p=>m.has(p.l)).map(p=>({...p,v:p.v*m.get(p.l)}))});
+      if(!emp||!pay)return null;const m=new Map(emp.map(p=>[p.l,p.v]));return got(pay.filter(p=>m.get(p.l)).map(p=>({...p,v:p.v/m.get(p.l)})),n,{src:SRC.edd})}
+    const c=kind(n)==="city"?countyOf(n):n,s=c&&wageAt(c,1);return s?got(s,c,{src:SRC.edd}):null}});
+const vc=i=>n=>{const f=D.vc;if(!f)return null;const q=Object.keys(f.quarters).sort();if(!q.some(k=>f.quarters[k].areas[n]))return null;
+  return rolling4(q.map(k=>{const a=f.quarters[k].areas[n];return{l:k,t:when(k),v:a&&a["All industries"]?a["All industries"][i]:0}}))};
+const rolling4=s=>s.slice(3).map((p,i)=>({...p,v:s[i].v+s[i+1].v+s[i+2].v+p.v}));
+for(const [id,i,title,unit] of [["vcd",1,"Private capital raised, past 4 quarters","$"],["vcn",0,"Private capital filings, past 4 quarters","n"]])
+  add({id,title,unit,freq:2,topic:"Economy",events:i===0,mat:{pct:20},noalert:i===1,lumpy:i===1,note:"SEC Form D company filings, not a venture capital count. A few very large raises can move the total.",
+    get(n){const f=vc(i);const s=n===REGION?sumRegion(f):f(n);if(s)return got(s,n,{src:SRC.sec});if(kind(n)==="city"){const c=countyOf(n);return got(f(c),c,{src:SRC.sec})}return null}});
+add({id:"gdp",title:"Economic output, inflation-adjusted",unit:"$",freq:3,topic:"Economy",mat:{pct:3},
+  get(n){const one=x=>tab("gdp",x,0);return got(n===REGION?sumRegion(one):one(n),n,{src:SRC.bea})}});
+add({id:"salestax",title:"Taxable sales per resident",unit:"$",freq:3,topic:"Economy",mat:{pct:5},
+  get(n){const f=D.salestax;return f&&kind(n)==="city"?got(zip(f.sales.labels,f.sales.percapita[n]),n,{src:SRC.cdtfa}):null}});
+for(const [id,title,mat] of [["biz","Business establishments",3],["bizjobs","Jobs at private businesses",3]])
+  add({id,title,unit:"n",freq:3,topic:"Economy",mat:{pct:mat},get(n){return got(tab("business",n,id==="biz"?0:1),n,{src:SRC.cbp})}});
+for(const [id,file,part,title] of [["spend","cityfunds","spending","City spending per resident"],["revenue","cityfunds","revenue","City revenue per resident"],["cspend","countyfunds","spending","County government spending per resident"],["crevenue","countyfunds","revenue","County government revenue per resident"]])
+  add({id,title,unit:"$",freq:3,topic:"Government",mat:{pct:8},note:"San Francisco is both city and county, so it covers more services.",
+    get(n){const f=D[file];if(!f)return null;const s=f[part],county=file==="countyfunds";
+      if(county!==(kind(n)==="county")&&n!==CA)return null;const v=n===CA?s.statepercapita:s.percapita[county?n.replace(/ County$/,""):n];return v?got(zip(s.labels,v),n,{src:SRC.sco}):null}});
+for(const [i,id,title] of [[0,"english","Students meeting English standard"],[1,"math","Students meeting math standard"]])
+  add({id,title,unit:"%",freq:3,topic:"Schools",mat:{pts:2},note:"County-wide figure.",get(n){const c=kind(n)==="city"?countyOf(n):n,s=c&&tab("tests",c,i);return s?got(s,c,{src:SRC.cde}):null}});
+for(const [i,id,title] of [[0,"aqi","Median air quality index (lower is cleaner)"],[1,"baddays","Days of unhealthy air"]])
+  add({id,title,unit:"n",freq:3,topic:"Environment",mat:{pct:25},events:i===1?1:0,get(n){const c=kind(n)==="city"?countyOf(n):n,s=c&&tab("air",c,i);return s?got(s,c,{src:SRC.epa}):null}});
+
+// ---- reading a series, its changes, and whether a change stands out
+// United States and other states, from compare.json. Population is left out: it is a 5-year average, so only used to divide by.
+function natl(m,n){const key={unemp:"unemp",employed:"employed",jobs:"jobs",hpi:"hpi",permits12:"permits_monthly",permitsy:"permits_annual",rent:"rent",burden:"burden",income:"income",poverty:"poverty",homevalue:"homevalue",degree:"degree",uninsured:"uninsured",athome:"athome",violent:"violent",property:"property"}[m.id];
+  if(!key)return null;const r=cmp(key,n);if(!r)return null;r.src=/unemp|employed|jobs/.test(key)?SRC.bls:key==="hpi"?SRC.fhfa:/permit/.test(key)?SRC.bps:/violent|property/.test(key)?SRC.fbi:SRC.acs;
+  if(m.id==="permits12")r.s=rolling(r.s);return r.s.length?r:null}
+const cache=new Map();
+const read=(m,n)=>{const k=m.id+"|"+n;if(!cache.has(k)){let r=null;try{r=m.get(n)||(n===US||n===CA?natl(m,n):null)}catch(e){}
+  if(r&&r.s){r.s=r.s.filter(p=>p.v!=null&&isFinite(p.v)&&isFinite(p.t));if(!r.s.length)r=null}cache.set(k,r)}return cache.get(k)};
+const at=(s,t)=>s.find(p=>Math.abs(p.t-t)<.02);
+const diff=(m,a,b)=>m.unit==="%"?a-b:b?100*(a/b-1):null;
+// change over n years ending at the latest point; n=0 means since the first point
+function change(m,r,n){const p=r.s[r.s.length-1];if(m.acs&&n>0&&n<5)return{na:"overlap"};
+  const q=n?at(r.s,p.t-n):r.s[0];if(!q||q===p||m.acs&&p.t-q.t<5)return null;const c=diff(m,p.v,q.v);if(c==null||!isFinite(c))return null;
+  const out={c,from:q,to:p};
+  if(m.acs&&r.moe){const a=r.moe[p.l],b=r.moe[q.l];if(a!=null&&b!=null)out.within=Math.abs(p.v-q.v)<=Math.hypot(a,b)}
+  return out}
+const MAXAGE=[.22,.45,.85,2.6]; // years since the latest period before a figure counts as out of date
+const periodEnd=(m,p)=>/^\d{4}$/.test(p.l)?p.t+1:/Q/.test(p.l)?p.t+.25:p.t+1/12;
+function signal(m,r){
+  const p=r.s[r.s.length-1];
+  if(now-periodEnd(m,p)>MAXAGE[m.freq]+(m.id==="overdose"?.5:0))return{k:"old",text:"Out of date"};
+  if(m.acs)return{k:"acs",text:"No 1-year test"};
+  if(m.lumpy)return{k:"lumpy",text:"Too lumpy to judge",one:change(m,r,1)};
+  const one=change(m,r,1);if(!one)return{k:"none",text:"No year-earlier figure"};
+  const limit=m.mat.pts??m.mat.pct,size=Math.abs(one.c);
+  if(size<limit)return{k:"steady",text:"Small change",one};
+  // small counts jump around by chance
+  const raw=r.counts?[r.counts[one.to.l],r.counts[one.from.l]]:m.events?[one.to.v,one.from.v]:null;
+  if(raw&&raw[0]!=null&&raw[1]!=null&&Math.abs(raw[0]-raw[1])<2.5*Math.sqrt(raw[0]+raw[1]))return{k:"chance",text:"Could be chance",one};
+  // compare with every earlier 1-year change, leaving out those that touch the pandemic years
+  const past=[];for(const q of r.s){if(q===p)continue;if(q.t>=2020&&q.t<2022.999)continue;const b=at(r.s,q.t-1);if(!b)continue;const c=diff(m,q.v,b.v);if(c!=null&&isFinite(c))past.push(Math.abs(c))}
+  const need=[104,24,8,5][m.freq];
+  if(past.length<need)return{k:"untested",text:"Too little history",one,past:past.length};
+  const below=past.filter(v=>v<size).length,rank=below/past.length;
+  return{k:rank>=.9?"alert":rank>=.75?"watch":"normal",text:rank>=.9?"Stands out":rank>=.75?"Worth watching":"Usual swing",one,below,past:past.length,score:size/limit*(1+rank)}}
+
+// ---- formatting
+const num=v=>{const a=Math.abs(v);return a>=1e9?(v/1e9).toFixed(a>=1e11?0:1)+"B":a>=1e6?(v/1e6).toFixed(1)+"M":a>=1e4?Math.round(v).toLocaleString("en-US"):(+v.toFixed(a<10?2:a<100?1:0)).toLocaleString("en-US")};
+const val=(m,v)=>m.unit==="$"?"$"+num(v):m.unit==="%"?v.toFixed(1)+"%":num(v);
+const delta=(m,c)=>(c>0?"+":c<0?"−":"±")+Math.abs(c).toFixed(1)+(m.unit==="%"?" pts":"%");
+const chg=(m,x)=>{if(!x)return'<small>—</small>';if(x.na)return'<small title="Overlapping survey years cannot be compared">n/a</small>';
+  return`<span class="${x.c>0?"up":x.c<0?"down":""}">${x.c>0?"▲":x.c<0?"▼":""} ${delta(m,x.c)}</span><small>from ${val(m,x.from.v)} (${label(x.from.l)})${x.within?" · within survey error":""}</small>`};
+const flag=s=>`<span class="flag ${s.k==="alert"?"alert":s.k==="watch"?"":"quiet"}">${s.text}</span>`;
+const srcLink=r=>`<a href="${r.src[1]}" target="_blank" rel="noopener">${esc(r.src[0])}</a>`;
+// ---- charts
+const COL=i=>`var(--c${i%8})`;
+const keys=lines=>'<div class="key">'+lines.map(l=>`<span><i style="background:${l.color}"></i>${esc(l.name)}</span>`).join("")+"</div>";
+function draw(el,lines,f,W,H){
+  const all=lines.flatMap(l=>l.s);if(!all.length){el.textContent="Not enough history.";return}
+  let lo=Math.min(...all.map(p=>p.v)),hi=Math.max(...all.map(p=>p.v));const pad=(hi-lo)*.08||Math.abs(hi)*.1||1;hi+=pad;lo=lo>=0?Math.max(0,lo-pad):lo-pad;
+  const t0=Math.min(...all.map(p=>p.t)),t1=Math.max(...all.map(p=>p.t)),L=62,X=t=>L+(t1===t0?.5:(t-t0)/(t1-t0))*(W-L-12),Y=v=>8+(hi-v)/(hi-lo)*(H-30);
+  let g="";for(let i=0;i<4;i++){const v=lo+(hi-lo)*i/3;g+=`<line x1="${L}" x2="${W-10}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--rule)"/><text x="${L-5}" y="${Y(v)+4}" text-anchor="end">${f(v)}</text>`}
   const step=Math.max(1,Math.ceil((t1-t0)/(W/80)));for(let y=Math.ceil(t0);y<=t1;y+=step)g+=`<text x="${X(y)}" y="${H-6}" text-anchor="middle">${y}</text>`;
-  if(bars){const w=Math.max(2,Math.min(28,(W-56)/lines[0].s.length-2));
-    g+=lines[0].s.map(p=>`<rect x="${(X(p.t)-w/2).toFixed(1)}" y="${Math.min(Y(p.v),Y(0)).toFixed(1)}" width="${w.toFixed(1)}" height="${Math.abs(Y(0)-Y(p.v)).toFixed(1)}" rx="${Math.min(3,w/2)}" fill="${lines[0].color}"/>`).join("")}
-  else{if(lines.length===1&&lines[0].s.length>2){const q=lines[0].s;g+=`<path d="M${q.map(p=>X(p.t).toFixed(1)+","+Y(p.v).toFixed(1)).join("L")}L${X(q[q.length-1].t)},${H-22}L${X(q[0].t)},${H-22}Z" fill="${lines[0].color}" fill-opacity=".1"/>`}
-    g+=lines.map(l=>`<polyline stroke="${l.color}" points="${l.s.map(p=>X(p.t).toFixed(1)+","+Y(p.v).toFixed(1)).join(" ")}"/>`+(l.s.length<3?l.s.map(p=>`<circle cx="${X(p.t)}" cy="${Y(p.v)}" r="4" fill="${l.color}"/>`).join(""):"")).join("")}
+  g+=lines.map((l,j)=>`<polyline stroke="${l.color}"${j>7?' stroke-dasharray="6 4"':""} points="${l.s.map(p=>X(p.t).toFixed(1)+","+Y(p.v).toFixed(1)).join(" ")}"/>`+(l.s.length<8?l.s.map(p=>`<circle cx="${X(p.t)}" cy="${Y(p.v)}" r="3.5" fill="${l.color}"/>`).join(""):"")).join("");
   el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img">${g}<line class="x" y1="8" y2="${H-22}" stroke="var(--mute)" visibility="hidden"/></svg><div class="tip" hidden></div>`;
   const svg=el.firstChild,tip=el.lastChild,x=svg.querySelector(".x"),times=[...new Set(all.map(p=>p.t))];
-  const move=e=>{const b=svg.getBoundingClientRect(),cx=(e.touches?e.touches[0].clientX:e.clientX)-b.left,at=cx/b.width*W;
-    const t=times.reduce((a,c)=>Math.abs(X(c)-at)<Math.abs(X(a)-at)?c:a);x.setAttribute("x1",X(t));x.setAttribute("x2",X(t));x.setAttribute("visibility","visible");
+  const move=e=>{const b=svg.getBoundingClientRect(),cx=(e.touches?e.touches[0].clientX:e.clientX)-b.left,a=cx/(b.width||1)*W;
+    const t=times.reduce((q,c)=>Math.abs(X(c)-a)<Math.abs(X(q)-a)?c:q);x.setAttribute("x1",X(t));x.setAttribute("x2",X(t));x.setAttribute("visibility","visible");
     const hit=lines.map(l=>({l,p:l.s.find(p=>Math.abs(p.t-t)<.001)})).filter(h=>h.p);
-    tip.innerHTML="<b>"+label(hit[0].p.l)+"</b>"+hit.map(h=>`<div><span style="color:${h.l.color}">■</span> ${esc(h.l.geo)}: ${f(h.p.v)}</div>`).join("");
+    tip.innerHTML="<b>"+label(hit[0].p.l)+"</b>"+hit.map(h=>`<div><span style="color:${h.l.color}">■</span> ${esc(h.l.name)}: ${f(h.p.v)}</div>`).join("");
     tip.hidden=false;tip.style.left=Math.max(0,Math.min(b.width-tip.offsetWidth,cx+12))+"px"};
   svg.onmousemove=svg.ontouchstart=svg.ontouchmove=move;svg.onmouseleave=()=>{tip.hidden=true;x.setAttribute("visibility","hidden")}}
 
-const viewFor=m=>$("view").value==="index"&&m.unit==="%"?"level":$("view").value;
-function headline(m){const r=series(m,state.sel[0],$("capita").checked);if(!r)return null;
-  const p=r.s[r.s.length-1],q=back(r.s,p);return{r,p,c:q?change(m,p,q):null}}
+// event counts and totals are compared per 100,000 residents; shares, rates and medians are not
+const popOf=(n,t)=>{const r=(isState(n)&&cmp("pop",n))||read(BYID.pop,n);if(!r)return null;let p=r.s[0];for(const q of r.s)if(q.t<=t)p=q;return p.v};
+const perCapita=m=>m.events||["jobs","employed","biz","bizjobs","gdp","vcd","pop"].includes(m.id)&&m.id!=="pop";
+const scaled=(m,n,r)=>{if(!perCapita(m))return r;const s=r.s.map(p=>{const k=popOf(r.geo===n?n:r.geo,p.t);return k?{...p,v:p.v*1e5/k}:null}).filter(Boolean);return s.length?{...r,s}:null};
 
-function card(m){
-  const lines=prepared(m);if(!lines.length)return null;
-  const el=document.createElement("div");el.className="card";el.id="c-"+m.id;
-  const h=headline(m),f=fmt(m.unit,viewFor(m));
-  el.innerHTML=`<h3>${esc(title(m))}</h3>`+(h?`<div><span class="big">${fmt(m.unit,"level")(h.p.v)}</span> <small>${esc(h.r.geo)}, ${label(h.p.l)}${h.c==null?"":" · "+fmt(m.unit,"yoy")(h.c)+" from a year earlier"}</small></div>`:`<small>No figure for ${esc(state.sel[0])}.</small>`)
-    +keys(lines)+(m.flag?`<div><small><b>${m.flag}</b></small></div>`:"")+`<div class="plot"></div>`+(m.note?`<small>${m.note}</small><br>`:"")+`<button>Enlarge</button> <small><a href="${m.page}">Source and detail</a></small>`;
-  draw(el.querySelector(".plot"),lines,f,420,200,!!m.count);
-  el.querySelector("button").onclick=()=>open_(m);
-  return el}
+let range=5, indexed=false;
+// one chart with period buttons, optional indexing, hover and a CSV download
+function chartBox(el,m,places,opts={}){
+  const build=()=>{
+    const seen=new Set(),lines=[];
+    places.forEach(n=>{let r=read(m,n);if(!r||seen.has(r.geo))return;if(opts.capita)r=scaled(m,n,r);if(!r)return;seen.add(r.geo);
+      lines.push({name:r.geo+(r.geo===n?"":" (for "+n+")"),geo:r.geo,color:COL(lines.length),s:r.s,src:r.src})});
+    if(!lines.length){el.innerHTML="<small>No figures for these places.</small>";return}
+    const end=Math.max(...lines.map(l=>l.s[l.s.length-1].t));
+    lines.forEach(l=>{if(range)l.s=l.s.filter(p=>p.t>=end-range-.02)});
+    const canIndex=m.unit!=="%"&&lines.length>1,idx=canIndex&&(indexed||m.index);
+    if(idx){const start=Math.max(...lines.filter(l=>l.s.length).map(l=>l.s[0].t));lines.forEach(l=>{l.s=l.s.filter(p=>p.t>=start-.02);const b=l.s.length&&l.s[0].v;l.s=b?l.s.map(p=>({...p,v:100*p.v/b})):[]})}
+    const f=idx?v=>v.toFixed(0):v=>val(m,v),unitNote=(opts.capita&&perCapita(m)?"Per 100,000 residents. ":"")+(idx?"Each line starts at 100, so lines show relative change. ":"");
+    el.innerHTML=`<div class="row" style="justify-content:space-between"><h3>${esc(m.title)}</h3><span>${[[1,"1 year"],[5,"5 years"],[10,"10 years"],[0,"All"]].map(([v,t])=>`<button data-r="${v}" aria-pressed="${range===v}">${t}</button>`).join(" ")}${canIndex&&!m.index?` <button data-i aria-pressed="${indexed}">Index to 100</button>`:""} <button data-csv>CSV</button></span></div>`
+      +keys(lines.filter(l=>l.s.length))+'<div class="plot"></div>'+`<small>${unitNote}${m.note?esc(m.note)+" ":""}${m.mat?"":""}Source: ${[...new Map(lines.map(l=>[l.src[0],l])).values()].map(srcLink).join("; ")}. Data through ${label(lines[0].s.length?lines[0].s[lines[0].s.length-1].l:"")}.</small>`;
+    draw(el.querySelector(".plot"),lines.filter(l=>l.s.length),f,Math.max(340,Math.min(1200,el.clientWidth||900)),300);
+    el.querySelectorAll("[data-r]").forEach(b=>b.onclick=()=>{range=+b.dataset.r;build()});
+    const i=el.querySelector("[data-i]");if(i)i.onclick=()=>{indexed=!indexed;build()};
+    el.querySelector("[data-csv]").onclick=()=>{const q=s=>'"'+String(s).replace(/"/g,'""')+'"',dates=[...new Map(lines.flatMap(l=>l.s).map(p=>[p.t,p.l]))].sort((a,b)=>a[0]-b[0]);
+      const text=[["Period",...lines.map(l=>l.name)].map(q).join(",")].concat(dates.map(([t,d])=>[q(d),...lines.map(l=>{const p=l.s.find(p=>p.t===t);return p?p.v:""})].join(","))).join("\n");
+      const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([text],{type:"text/csv"}));a.download=m.id+".csv";a.click()}};
+  build()}
 
-function open_(m){
-  const lines=prepared(m),f=fmt(m.unit,viewFor(m));$("dt").textContent=title(m);
-  const dates=[...new Map(lines.flatMap(l=>l.s).map(p=>[p.t,p.l]))].sort((a,b)=>b[0]-a[0]);
-  const at=(l,t)=>{const p=l.s.find(p=>p.t===t);return p?p.v:null};
-  $("db").innerHTML=keys(lines)+'<div class="plot"></div><button id="csv">Download these figures (CSV)</button><table><tr><th>Date</th>'+lines.map(l=>`<th>${esc(l.geo)}</th>`).join("")+"</tr>"+
-    dates.map(([t,d])=>`<tr><td>${label(d)}</td>`+lines.map(l=>{const v=at(l,t);return`<td>${v==null?"":f(v)}</td>`}).join("")+"</tr>").join("")+"</table>";
-  $("dlg").showModal?$("dlg").showModal():$("dlg").setAttribute("open","");
-  draw($("db").querySelector(".plot"),lines,f,860,380,!!m.count);
-  $("csv").onclick=()=>{const q=s=>'"'+String(s).replace(/"/g,'""')+'"';
-    const text=[["Date",...lines.map(l=>l.geo)].map(q).join(",")].concat(dates.map(([t,d])=>[q(d),...lines.map(l=>at(l,t)??"")].join(","))).join("\n");
-    const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([text],{type:"text/csv"}));a.download=m.id+".csv";a.click()}}
+// ---- page 1: changes to watch
+const DEFAULT_WATCH=[...KEY_CITIES,...KEY_COUNTIES,REGION,CA];
+const saved=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return Array.isArray(v)&&v.length?v.filter(n=>kind(n)):d}catch(e){return d}};
+const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+function findings(places){
+  const seen=new Set(),out=[];
+  for(const n of places)for(const m of M){if(m.noalert||m.national&&n!==CA)continue;const r=read(m,n);if(!r)continue;
+    const id=m.id+"|"+r.geo;if(seen.has(id))continue;seen.add(id);out.push({m,n:r.geo,r,s:signal(m,r)})}
+  return out}
+const pagehref=n=>"#/place/"+encodeURIComponent(n);
+function bench(m,x,to){return [CA,US].filter(b=>b!==x.n&&!(m.national)).map(b=>{const r=read(m,b);if(!r||r.geo===x.r.geo)return null;const p=at(r.s,to.t),q=p&&at(r.s,to.t-1);if(!p||!q)return null;return`${b}: ${delta(m,diff(m,p.v,q.v))}`}).filter(Boolean).join(" · ")}
+function alertCard(x){const {m,r,s}=x,o=s.one,five=change(m,r,5),ten=change(m,r,10),b=bench(m,x,o.to);
+  return`<div class="alert-card ${o.c<0?"down-c":""}"><div><a href="${pagehref(x.n)}"><b>${esc(x.n)}</b></a> · ${esc(m.title)}</div>
+  <b class="big ${o.c>0?"up":"down"}">${o.c>0?"▲":"▼"} ${delta(m,o.c)} in a year</b>
+  <div>${val(m,o.from.v)} (${label(o.from.l)}) → <b>${val(m,o.to.v)} (${label(o.to.l)})</b></div>
+  <small>${s.below!=null?`Bigger than ${s.below} of ${s.past} earlier 1-year changes in this series.`:`Only ${s.past} earlier 1-year changes, too few to say how unusual this is.`}<br>
+  5-year: ${five&&five.c!=null?delta(m,five.c):"—"} · 10-year: ${ten&&ten.c!=null?delta(m,ten.c):"—"}${b?"<br>Same period, 1-year: "+b:""}${m.note?"<br>Caution: "+esc(m.note):""}<br>Source: ${srcLink(r)}</small>
+  <div><a class="m" data-chart="${m.id}" data-place="${esc(x.n)}">Show chart</a></div></div>`}
+function bindCharts(root,holder,places){root.querySelectorAll("[data-chart]").forEach(a=>a.onclick=()=>{const n=a.dataset.place,m=BYID[a.dataset.chart],box=holder(a);
+  chartBox(box,m,places?places(n):[...new Set([n,REGION,CA,US])],{capita:true});box.scrollIntoView&&box.scrollIntoView({behavior:"smooth",block:"nearest"})})}
+function chips(id,list,options,onchange){
+  const el=$(id);el.innerHTML=list.map(n=>`<button data-n="${esc(n)}" title="Remove">${esc(n)} ✕</button>`).join("")+`<input list="${id}-l" placeholder="Add a place" aria-label="Add a place"><datalist id="${id}-l">${options.map(n=>`<option value="${esc(n)}">`).join("")}</datalist>`;
+  el.querySelectorAll("button").forEach(b=>b.onclick=()=>{if(list.length>1){list.splice(list.indexOf(b.dataset.n),1);onchange()}});
+  const i=el.querySelector("input");i.onchange=()=>{const n=options.find(x=>x.toLowerCase()===i.value.trim().toLowerCase());if(n&&!list.includes(n)){list.push(n);onchange()}}}
+const allPlaces=()=>[REGION,CA,US,...Object.keys(PLACES).sort()];
 
-function moves(){
-  const found=[];
-  for(const m of M){if(m.nomove||m.same||m.freq===3&&m.id==="pop")continue;
-    const h=headline(m);if(!h||h.c==null||!isFinite(h.c))continue;
-    if(h.p.t<new Date().getFullYear()-(m.freq===3?3:1.5))continue;
-    const past=yoy(m,h.r.s).slice(-61,-1).map(p=>p.v).filter(isFinite);if(past.length<6)continue;
-    if(m.count&&!$("capita").checked&&h.p.v<20)continue;
-    const mean=past.reduce((a,b)=>a+b,0)/past.length,sd=Math.sqrt(past.reduce((a,b)=>a+(b-mean)**2,0)/past.length)||1;
-    const ca=series(m,"California",$("capita").checked);let cc=null;if(ca&&h.r.geo!=="California"){const p=ca.s.find(p=>Math.abs(p.t-h.p.t)<.001),q=p&&back(ca.s,p);if(q)cc=change(m,p,q)}
-    found.push({m,h,cc,z:Math.abs(h.c-mean)/sd})}
-  found.sort((a,b)=>(a.m.freq===3)-(b.m.freq===3)||b.z-a.z); // yearly figures go last
-  $("moves").innerHTML=found.slice(0,8).map(x=>`<li><a data-id="${x.m.id}">${esc(title(x.m))}</a>, ${esc(x.h.r.geo)}: <b>${fmt(x.m.unit,"yoy")(x.h.c)}</b> (${label(x.h.p.l)})${x.cc==null?"":", California "+fmt(x.m.unit,"yoy")(x.cc)}${x.z>2?". <b>Unusual for this series.</b>":""}</li>`).join("")||"<li>Not enough history for this place.</li>";
-  $("moves").querySelectorAll("a").forEach(x=>x.onclick=()=>pick(x.dataset.id))}
+function alertsPage(){
+  const watch=saved("watch",DEFAULT_WATCH).slice(),page=$("page");
+  const all=findings(watch);
+  const group=(k)=>all.filter(x=>x.s.k===k).sort((a,b)=>(a.m.freq===3)-(b.m.freq===3)||(b.s.score||0)-(a.s.score||0));
+  const alerts=group("alert"),watching=group("watch"),untested=group("untested"),old=all.filter(x=>x.s.k==="old"),count=all.length;
+  const section=(title,list)=>list.length?`<h2>${title}</h2><div class="alerts">${list.map(alertCard).join("")}</div>`:"";
+  page.innerHTML=`<h1>Changes to watch</h1><p>Year-over-year changes that are both large enough to matter and unusual for that series. Monthly and quarterly figures come first, yearly ones last.</p>
+  <div class="row"><small>Watching:</small><span id="watch" class="row" style="margin:0"></span></div>
+  <p><small>${count} figures on file for these places: ${alerts.length} stand out, ${watching.length} worth watching, ${all.filter(x=>["normal","steady","chance"].includes(x.s.k)).length} within normal movement, ${untested.length} large but without enough history, ${old.length} out of date, ${all.filter(x=>x.s.k==="acs").length} survey averages that cannot be tested year to year, and ${all.filter(x=>["none","lumpy"].includes(x.s.k)).length} with no fair year-earlier comparison.</small></p>
+  <div id="alertchart" class="card" hidden></div>
+  ${section("Monthly, weekly and quarterly changes that stand out",alerts.filter(x=>x.m.freq<3))||"<h2>Monthly and quarterly</h2><p>Nothing stands out right now.</p>"}
+  ${section("Yearly figures that stand out",alerts.filter(x=>x.m.freq===3))}
+  <details><summary><b>Worth watching (${watching.length})</b></summary><div class="alerts">${watching.map(alertCard).join("")}</div></details>
+  <details><summary><b>Large changes that can't be judged yet (${untested.length})</b></summary><div class="alerts">${untested.map(alertCard).join("")}</div></details>
+  <details><summary><b>Out-of-date figures, not checked (${old.length})</b></summary><ul>${old.map(x=>`<li>${esc(x.n)}, ${esc(x.m.title)}: latest is ${label(x.r.s[x.r.s.length-1].l)} (${srcLink(x.r)})</li>`).join("")}</ul></details>
+  <details><summary><b>How a change is judged</b></summary><div class="card"><p>A change "stands out" when it is at least the minimum size set for that measure (for example 0.5 points of unemployment, 10% for crime rates, 25% for home permits) and bigger than 90% of the earlier 1-year changes in the same series. "Worth watching" means bigger than 75%. Changes touching 2020 to 2022 are left out of the comparison, so the pandemic does not make everything since look calm. Small counts that chance alone could produce are set aside.</p><p>These are screening rules, not proof. Check the source and ask the agency before publishing. Revisions, new methods and reporting changes can all look like real change.</p></div></details>`;
+  chips("watch",watch,allPlaces(),()=>{save("watch",watch);alertsPage()});
+  bindCharts(page,()=>{const c=$("alertchart");c.hidden=false;return c})}
 
-// ---- overview
-const TILES=[["calls","mortgage","meall","mefent","meuh"],["unemp","employed","cityunits12","payroll","bart","air","od","deaths"],["hpi","wage","vcd","violent","property","rent","poverty","pop"]];
-let heroId="unemp";
-function pick(id){heroId=id;$("herom").value=id;hero();$("hero").closest(".card").scrollIntoView({behavior:"smooth"})}
-function spark(q){if(q.length<2)return"";const v=q.map(p=>p.v),lo=Math.min(...v),hi=Math.max(...v),t0=q[0].t,t1=q[q.length-1].t;
-  return`<svg viewBox="0 0 120 34" preserveAspectRatio="none" aria-hidden="true"><polyline stroke="var(--c0)" vector-effect="non-scaling-stroke" points="${q.map(p=>(120*(p.t-t0)/(t1-t0||1)).toFixed(1)+","+(31-28*(p.v-lo)/(hi-lo||1)).toFixed(1)).join(" ")}"/></svg>`}
-function tiles(){TILES.forEach((ids,g)=>{
-  const found=ids.map(id=>{const m=M.find(x=>x.id===id),h=m&&headline(m);return h&&{m,h}}).filter(Boolean);
-  const el=$("tiles"+g);el.previousElementSibling.hidden=!found.length;el.innerHTML=found.map(({m,h})=>`<button class="tile" data-id="${m.id}"><span>${esc(title(m))}</span><b>${fmt(m.unit,"level")(h.p.v)}</b><span class="d">${h.c==null?"&nbsp;":(h.c>0?"▲ ":h.c<0?"▼ ":"")+fmt(m.unit,"yoy")(h.c)+" in a year"}</span>${spark(h.r.s.filter(p=>p.t>=h.p.t-5))}<span><small>${esc(h.r.geo)}, ${label(h.p.l)}</small></span></button>`).join("");
-  el.querySelectorAll("button").forEach(b=>b.onclick=()=>pick(b.dataset.id))})}
-function hero(){
-  const list=M.filter(m=>prepared(m).length);if(!list.some(m=>m.id===heroId))heroId=(list[0]||{}).id;
-  options($("herom"),list,heroId);$("herom").value=heroId;
-  const m=M.find(x=>x.id===heroId);if(!m){$("hero").textContent="No figures for these places.";return}
-  const lines=prepared(m);$("herokey").innerHTML=keys(lines);draw($("hero"),lines,fmt(m.unit,viewFor(m)),Math.max(340,Math.min(1100,$("hero").clientWidth||900)),300,!!m.count);
-  $("heronote").innerHTML=(m.note?esc(m.note)+" ":"")+`<a href="${m.page}">Source and detail</a>`}
-function heat(){
-  const cols=[...new Set([...state.sel,...FOCUS,"California"])].filter(n=>n!=="United States");
-  const rows=M.filter(m=>!m.same).map(m=>{const cells=cols.map(n=>{const r=series(m,n,$("capita").checked);if(!r)return null;const p=r.s[r.s.length-1],q=back(r.s,p),v=q?change(m,p,q):null;
-      return v==null||!isFinite(v)||p.t<new Date().getFullYear()-(m.freq===3?3:1.5)?null:{v,geo:r.geo,when:label(p.l),now:p.v,own:r.geo===n||r.geo===AIRPORT[n]}});return{m,cells}}).filter(r=>new Set(r.cells.filter(Boolean).map(c=>c.geo)).size>1).sort((a,b)=>a.m.freq-b.m.freq);
-  $("heat").innerHTML='<table class="heat"><tr><th>Measure</th>'+cols.map(n=>`<th><a data-place="${esc(n)}">${esc(n.replace(" County"," Co."))}</a></th>`).join("")+"</tr>"+rows.map(({m,cells},i)=>{const head=i&&rows[i-1].m.freq===m.freq?"":`<tr><td colspan="${cols.length+1}"><b>Updated ${["daily or weekly","monthly","quarterly","yearly"][m.freq]}</b></td></tr>`;
-    const max=Math.max(...cells.filter(Boolean).map(c=>Math.abs(c.v)))||1;
-    return head+`<tr><td><a data-id="${m.id}">${esc(m.title)}</a></td>`+cells.map(c=>{if(!c)return"<td></td>";const k=Math.round(55*Math.abs(c.v)/max);
-      return`<td style="background:color-mix(in srgb,var(${c.v>0?"--c1":"--c0"}) ${k}%,var(--card))" title="${esc(c.geo)}, ${c.when}: ${fmt(m.unit,"level")(c.now)}">${fmt(m.unit,"yoy")(c.v)}${c.own?"":"°"}</td>`}).join("")+"</tr>"}).join("")+"</table>";
-  $("heat").querySelectorAll("a[data-id]").forEach(a=>a.onclick=()=>pick(a.dataset.id));
-  $("heat").querySelectorAll("a[data-place]").forEach(a=>a.onclick=()=>{const n=a.dataset.place;state.sel=[n,...state.sel.filter(x=>x!==n)].slice(0,5);render()})}
-const box=(t,inner,note)=>`<div class="card"><h3>${esc(t)}</h3>${inner}<small>${note}</small></div>`;
-const barList=rows=>{const max=Math.max(...rows.map(r=>r[1]))||1;return'<div class="bars">'+rows.map(r=>`<span>${esc(r[0])}</span><span><i style="width:${(100*r[1]/max).toFixed(1)}%"></i></span><span>${short(r[1])}</span>`).join("")+"</div>"};
-const SECTORS=["Construction","Manufacturing","Wholesale Trade","Retail Trade","Transportation, Warehousing, and Utilities","Information","Financial Activities","Professional and Business Services","Private Education and Health Services","Leisure and Hospitality","Other Services","Government"];
-function breaks(){
-  const n=state.sel[0],out=[];
-  const area=AREA[countyOf(n)]||(n==="California"?n:null),ces=D.ces&&area&&D.ces.areas[area];
-  if(ces){const i=D.ces.months.length-1,rows=SECTORS.map(k=>{const v=ces[k];return v&&v[i]!=null&&v[i-12]?[k,100*(v[i]/v[i-12]-1),v[i]-v[i-12]]:null}).filter(Boolean).sort((a,b)=>b[1]-a[1]);
-    const max=Math.max(...rows.map(r=>Math.abs(r[1])))||1;
-    out.push(box("Which industries gained or lost jobs",'<div class="bars">'+rows.map(([k,v,d])=>`<span>${esc(k)}</span><span class="div" title="${d>0?"+":""}${d.toLocaleString("en-US")} jobs"><i style="width:${(48*Math.abs(v)/max).toFixed(1)}%;background:var(${v>0?"--c1":"--c0"});${v>0?"left:50%":"right:50%;border-radius:4px 0 0 4px"}"></i></span><span>${v>0?"+":""}${v.toFixed(1)}%</span>`).join("")+"</div>",`${esc(area)}, ${label(D.ces.months[i])} against a year earlier. Hover a bar for the number of jobs.`))}
-  const c=D.calls;
-  if(n==="San Jose"&&c){const end=c.labels.findIndex(l=>l>=c.changed.slice(0,7)),stop=end<0?c.labels.length:end,from=Math.max(0,stop-12);
-    const rows=Object.entries(c.offenses).filter(([k])=>k!=="All calls"&&!/unhoused/i.test(k)&&!/^all other/i.test(k)).map(([k,v])=>[k,v.slice(from,stop).reduce((a,x)=>a+(x||0),0)]).sort((a,b)=>b[1]-a[1]).slice(0,8);
-    out.push(box("What San Jose residents call police about",barList(rows),`Calls for service, ${label(c.labels[from])} to ${label(c.labels[stop-1])}. Calls are not confirmed crimes.`))}
-  const h=D.housing&&D.housing.cities;
-  if(h&&isCity(n)&&h.series[n]){const total=h.series[n][h.labels.length-1],one=h.single&&h.single[n];
-    if(total&&one!=null){const share=one/total,R=2*Math.PI*40,arc=(len,off,col)=>`<circle cx="50" cy="50" r="40" fill="none" stroke="var(${col})" stroke-width="16" stroke-dasharray="${Math.max(0,len-1.5)} ${R}" stroke-dashoffset="${-off}" transform="rotate(-90 50 50)"/>`;
-      out.push(box(`What ${n} is permitting`,`<div class="donut"><svg viewBox="0 0 100 100" role="img" aria-label="Single-family ${Math.round(share*100)} percent">${arc(share*R,0,"--c0")}${arc((1-share)*R,share*R,"--c1")}<text x="50" y="55" text-anchor="middle" style="font-size:15px">${short(total)}</text></svg><div class="key"><span><i style="background:var(--c0)"></i>Single-family: ${one.toLocaleString("en-US")} (${Math.round(share*100)}%)</span><br><span><i style="background:var(--c1)"></i>Apartments and other multi-unit: ${(total-one).toLocaleString("en-US")} (${Math.round(100-share*100)}%)</span></div></div>`,`Homes permitted in ${h.labels[h.labels.length-1]}. U.S. Census Building Permits Survey.`))}}
-  $("breaks").innerHTML=out.join("")}
+// ---- a table of every measure for one place
+function placeRows(n){return M.map(m=>{const r=read(m,n);return r?{m,r,s:signal(m,r)}:null}).filter(Boolean).sort((a,b)=>a.m.freq-b.m.freq)}
+function placePage(n){
+  if(!kind(n)){$("page").innerHTML="<h1>Place not found</h1>";return}
+  const rows=placeRows(n),topics=[...new Set(rows.map(x=>x.m.topic))];
+  const page=$("page");
+  page.innerHTML=`<h1>${esc(n)}</h1><p><small>Everything on file for ${esc(n)}, most frequently updated first. Where there is no figure for the place itself, the county or metro figure is shown and named. Select a measure for its chart.</small></p>
+  <div class="row"><input id="jump" list="jump-l" placeholder="Go to another place" aria-label="Go to another place"><datalist id="jump-l">${allPlaces().map(x=>`<option value="${esc(x)}">`).join("")}</datalist>
+  <select id="topic" aria-label="Topic"><option value="">All topics</option>${topics.map(t=>`<option>${t}</option>`).join("")}</select></div>
+  <div id="summary"></div><div class="card"><div class="scroll"><table id="pt"></table></div></div><div id="more"></div>`;
+  const stand=rows.filter(x=>x.s.k==="alert");
+  $("summary").innerHTML=stand.length?`<div class="card"><b>Stands out for ${esc(n)}</b><ul style="margin:.3rem 0">${stand.map(x=>`<li><a class="m" data-jump="${x.m.id}">${esc(x.m.title)}</a>: ${delta(x.m,x.s.one.c)} in a year to ${label(x.s.one.to.l)}${x.r.geo===n?"":" ("+esc(x.r.geo)+" figure)"}</li>`).join("")}</ul></div>`:"";
+  const table=()=>{const t=$("topic").value;let last=-1,html="<tr><th>Measure</th><th>Latest</th><th>1 year</th><th>5 years</th><th>10 years</th><th>All years</th><th>1-year signal</th></tr>";
+    for(const x of rows.filter(x=>!t||x.m.topic===t)){const {m,r,s}=x,p=r.s[r.s.length-1];
+      if(m.freq!==last){last=m.freq;html+=`<tr class="group"><td colspan="7">${FREQ[m.freq]}</td></tr>`}
+      html+=`<tr data-row="${m.id}"><td><a class="m" data-chart="${m.id}" data-place="${esc(n)}">${esc(m.title)}</a><small>${r.geo===n?"":"<b>"+esc(r.geo)+" figure</b> · "}${srcLink(r)}</small></td><td><b>${val(m,p.v)}</b><small>${label(p.l)}</small></td>${[1,5,10,0].map(y=>`<td>${chg(m,change(m,r,y))}</td>`).join("")}<td>${flag(s)}</td></tr>`}
+    $("pt").innerHTML=html;
+    bindCharts($("pt"),a=>{const tr=a.closest("tr");const old=$("pt").querySelector("tr.chart");if(old)old.remove();const row=document.createElement("tr");row.className="chart";row.innerHTML='<td colspan="7" style="position:static;text-align:left"><div></div></td>';tr.after(row);return row.querySelector("div")})};
+  table();$("topic").onchange=table;
+  $("summary").querySelectorAll("[data-jump]").forEach(a=>a.onclick=()=>{$("topic").value="";table();const l=$("pt").querySelector(`[data-chart="${a.dataset.jump}"]`);if(l)l.click()});
+  const j=$("jump");j.onchange=()=>{const x=allPlaces().find(p=>p.toLowerCase()===j.value.trim().toLowerCase());if(x)location.hash=pagehref(x)};
+  more(n)}
+const barList=(rows,f)=>{const max=Math.max(...rows.map(r=>Math.abs(r[1])))||1;return'<div class="bars">'+rows.map(r=>`<span>${esc(r[0])}</span><span><i style="width:${(100*Math.abs(r[1])/max).toFixed(1)}%;background:var(${r[1]<0?"--down":"--c0"})"></i></span><span>${f(r[1])}</span>`).join("")+"</div>"};
+function more(n){
+  const out=[],county=countyOf(n),box=(t,inner,note)=>`<div class="card"><h3>${esc(t)}</h3>${inner}<small>${note}</small></div>`;
+  const area=AREA[county]||(n===CA?CA:null),ces=D.ces&&area&&D.ces.areas[area];
+  if(ces){const i=D.ces.months.length-1,rows=["Construction","Manufacturing","Wholesale Trade","Retail Trade","Transportation, Warehousing, and Utilities","Information","Financial Activities","Professional and Business Services","Private Education and Health Services","Leisure and Hospitality","Other Services","Government"].map(k=>{const v=ces[k];return v&&v[i]!=null&&v[i-12]?[k,100*(v[i]/v[i-12]-1)]:null}).filter(Boolean).sort((a,b)=>b[1]-a[1]);
+    out.push(box("Job change by industry, 1 year",barList(rows,v=>(v>0?"+":"")+v.toFixed(1)+"%"),`${esc(area)}, ${label(D.ces.months[i])}. Source: ${srcLink({src:SRC.edd})}.`))}
+  const c=D.calls;if(n==="San Jose"&&c){const stop=c.labels.filter(l=>l<c.changed.slice(0,7)).length,rows=Object.entries(c.offenses).filter(([k])=>!/^all |unhoused/i.test(k)).map(([k,v])=>[k,v.slice(stop-12,stop).reduce((a,x)=>a+(x||0),0)]).sort((a,b)=>b[1]-a[1]).slice(0,10);
+    out.push(box("What residents call police about",barList(rows,num),`Calls in the 12 months to ${label(c.labels[stop-1])}. Source: ${srcLink({src:SRC.sjpd})}.`))}
+  const health=D.data;if(health&&county){const id=Object.keys(health.places).find(k=>health.places[k]===county);
+    const rows=["OBESITY","DIABETES","CSMOKING","ACCESS2"].map(k=>{const m=health.metrics[k],v=m&&id&&m.values[id];return v?`<tr><td>${esc(m.label)}</td><td>${v.v}%</td><td>${esc(v.when)}</td></tr>`:""}).join("");
+    if(rows)out.push(box("Adult health estimates",`<table>${rows}</table>`,`${esc(county)}. Model estimates, one year only. Source: <a href="https://www.cdc.gov/places/">CDC PLACES</a>.`))}
+  const dd=D.deaths,dc=county||null;if(dd&&dc&&dd.places[dc]){const i=dd.labels.length-1,rows=dd.measures.map((m,j)=>[m[0],dd.places[dc][j]&&dd.places[dc][j][i]]).filter((r,j)=>j&&r[1]!=null).sort((a,b)=>b[1]-a[1]).slice(0,8);
+    out.push(box("Leading causes of death",barList(rows,num),`${esc(dc)}, ${dd.labels[i]}. Source: ${srcLink({src:SRC.cdph})}.`))}
+  const topics=[["layoff notices","warn.html"],["campaign money","money.html"],["elections","elections.html"],["legislators","legislature.html"],["schools","schools.html"],["homelessness","homeless.html"],["housing targets","rhna.html"],["city campaign money","citymoney.html"]];
+  out.push(box("More, on separate pages",`<p>${topics.map(([t,u])=>`<a href="${u}">${t}</a>`).join(" · ")}</p>`,""));
+  $("more").innerHTML=`<h2>Breakdowns</h2><div class="two">${out.join("")}</div>`}
+
+// ---- comparison pages
+const COMPARE={
+ cities:{title:"Compare cities",intro:"Cities against each other, the Bay Area, California and the United States.",def:[...KEY_CITIES,REGION,CA,US],options:()=>[REGION,CA,US,...Object.keys(PLACES).filter(n=>kind(n)==="city").sort()],own:"city"},
+ counties:{title:"Compare counties",intro:"Counties against each other, the Bay Area, California and the United States.",def:["Santa Clara County","San Mateo County","Alameda County","Contra Costa County","San Francisco County",REGION,CA,US],options:()=>[REGION,CA,US,...Object.keys(PLACES).filter(n=>kind(n)==="county").sort()],own:"county",map:1},
+ states:{title:"California and other states",intro:"California against the United States and any state.",def:[CA,US,"Texas","New York","Florida","Washington"],options:()=>[US,...STATE_NAMES],own:"state"}};
+let span=1;
+// states page uses one national source for every place, California included
+const readFor=(type,m,n)=>type==="states"?natl(m,n):read(m,n);
+function comparePage(type){
+  const cfg=COMPARE[type],list=saved(type,cfg.def).slice(),page=$("page");
+  page.innerHTML=`<h1>${cfg.title}</h1><p><small>${cfg.intro} Each cell shows the change, then the latest figure and its date. Counts such as crimes, home permits and employed residents are per 100,000 residents so places of different size can be compared. Industry job counts are metro-area totals as published. Select a measure for its chart and ranking.</small></p>
+  <div class="row" id="cmpchips"></div>
+  <div class="row"><small>Change over:</small>${[[1,"1 year"],[5,"5 years"],[10,"10 years"],[0,"All years"]].map(([v,t])=>`<button data-s="${v}" aria-pressed="${span===v}">${t}</button>`).join("")}</div>
+  ${type==="states"&&!D.compare?'<div class="card">State figures have not been collected yet. They appear after the next successful update.</div>':""}
+  <div id="cmpchart" class="card" hidden></div><div id="rankbox" class="card" hidden></div>
+  <div class="card"><div class="scroll"><table id="ct"></table></div></div>${cfg.map?'<h2>County map</h2><div class="card" id="mapcard"></div>':""}`;
+  chips("cmpchips",list,cfg.options(),()=>{save(type,list);comparePage(type)});
+  page.querySelectorAll("[data-s]").forEach(b=>b.onclick=()=>{span=+b.dataset.s;comparePage(type)});
+  let last=-1,html=`<tr><th>Measure</th>${list.map(n=>`<th><a href="${pagehref(n)}">${esc(n)}</a></th>`).join("")}</tr>`;
+  for(const m of [...M].sort((a,b)=>a.freq-b.freq)){if(m.national)continue;
+    let cells=list.map(n=>{let r=readFor(type,m,n);if(!r)return null;const raw=r;r=scaled(m,n,r);return r?{n,r,s:signal(m,raw)}:null});
+    if(!cells.some((c,i)=>c&&(kind(list[i])===cfg.own))||cells.filter(Boolean).length<2)continue;
+    if(m.freq!==last){last=m.freq;html+=`<tr class="group"><td colspan="${list.length+1}">${FREQ[m.freq]}</td></tr>`}
+    html+=`<tr><td><a class="m" data-m="${m.id}">${esc(m.title)}</a></td>`+cells.map(c=>{if(!c)return"<td><small>—</small></td>";const x=change(m,c.r,span),p=c.r.s[c.r.s.length-1];
+      const main=x&&x.c!=null?`<span class="${x.c>0?"up":x.c<0?"down":""}"><b>${delta(m,x.c)}</b></span>${span===1&&c.s.k==="alert"?' <span class="flag alert">!</span>':""}`:`<small>${x&&x.na?"n/a":"—"}</small>`;
+      return`<td title="${esc(c.r.src[0])}">${main}<small>${m.index?"":val(m,p.v)+" · "}${label(p.l)}${c.r.geo===c.n?"":"<br>"+esc(c.r.geo)}${x&&x.within?"<br>within survey error":""}</small></td>`}).join("")+"</tr>"}
+  $("ct").innerHTML=html;
+  $("ct").querySelectorAll("[data-m]").forEach(a=>a.onclick=()=>show(BYID[a.dataset.m]));
+  function show(m){const c=$("cmpchart");c.hidden=false;
+    if(type==="states"){const ms={...m,get:n=>readFor(type,m,n)};cache.clear();chartBox(c,{...ms,id:"st_"+m.id,title:m.title},list,{capita:true})}else chartBox(c,m,list,{capita:true});
+    const rows=list.map(n=>{let r=readFor(type,m,n);r=r&&scaled(m,n,r);if(!r||r.geo!==n)return null;const x=span?change(m,r,span):change(m,r,0);return x&&x.c!=null?[n,x.c]:null}).filter(Boolean).sort((a,b)=>b[1]-a[1]);
+    const rb=$("rankbox");rb.hidden=!rows.length;rb.innerHTML=`<h3>Ranked by change over ${span?span+" year"+(span>1?"s":""):"all years"}</h3>${barList(rows,v=>delta(m,v))}<small>Only places with their own figure are ranked. Blue bars marked with a minus sign are falls.</small>`;
+    c.scrollIntoView&&c.scrollIntoView({behavior:"smooth",block:"nearest"})}
+  if(cfg.map)countyMap()}
 
 // ---- county map. Boundaries: U.S. Census Bureau cartographic boundary files, 2017, by way of the us-atlas package
 const GEO={"San Benito County":["M266.3,530.6L267.4,528.8L271.1,530.1L272.9,530.3L278.6,521.7L281.4,521.2L284.2,523.9L300.2,523.9L298.8,527.3L301.6,528.5L305.3,533.4L306.2,536.4L322.7,544.8L323.8,546L348.9,571.2L349.5,587.1L344.3,588.4L342.9,593.2L337.5,588.9L339.8,594L340.6,599.6L336.4,599.7L328.1,590.7L323.3,589.1L321,592.5L318.4,590.7L316.4,593.3L316.4,593.3L314.4,592.5L314.1,589L311.3,584.6L299.1,572.3L298.2,569.4L292.5,569.8L293.9,567.1L291.4,564.5L291.9,559L288.5,554.4L280.3,551.5L278.8,548.7L281.4,547.7L279.4,543.7L276,542.9L270,536.3L268,535.4L266.3,530.6Z",311.4,559.4,266.3,521.2,349.5,599.7],"Shasta County":["M198.5,101.8L282,101.7L291.1,101.6L291.1,129.4L291.9,129.4L291.4,175.5L278,175.5L266,176.5L262.9,174.7L259.2,176.3L249.8,175.7L242.7,178.5L237.3,177.4L230.7,178.7L230.7,178.7L227.3,180.2L210.5,182.9L201.4,182.4L196.5,181L186,187.2L178.3,183.5L170.1,185.7L168.6,185.2L165.2,189.3L163.8,188.8L163.8,188.8L159.8,188.8L159.8,188.8L153.5,191.3L153.3,186.5L157,183.2L159.2,178.1L166.6,175.3L171.2,169.4L174.6,168.8L177.2,164.5L182.6,162.8L181.7,157.3L178.3,151.3L182,147.5L180.9,145.8L185.7,141.5L185.2,137.3L190,131L190.3,122.8L196.3,117.9L197.4,111.3L201.4,110.3L202.5,104.1L198.5,101.8Z",234.8,143.6,153.3,101.6,291.9,191.3],"Sierra County":["M316.7,256L321.3,252.9L322.7,245.9L327.5,242.4L332.1,245.7L334.1,249L336.9,248.1L342.6,252.2L346,249.3L385.1,249.3L395.3,249.1L396.4,247.7L396.4,275.5L356.9,275.4L354.3,273.7L352.6,268.6L350,267.6L342.9,268.2L337.8,273.8L333.2,276.2L328.7,276.6L328.7,276.6L327,277L327,277L317.6,278.7L315.6,280.9L314.7,268.6L312.7,266.3L315.3,264.1L316.7,256Z",355.6,262.0,312.7,242.4,396.4,280.9],"Fresno County":["M353.7,515.6L356.3,519.3L360.8,528.9L360.6,533.7L367.4,538.9L367.4,541.5L378.5,543.1L390.5,537.5L394.4,538.5L397.9,535.9L401.3,536.6L405.8,534.1L411.5,535L413.2,530.4L417.8,525.4L417.2,523L420.4,519.5L422.9,519.1L424.3,515.8L426.9,517.3L428.1,512.9L431.5,513.3L433.5,509.5L431.2,508.4L432.3,505.5L434.3,507.2L437.2,506.1L437.7,509L442,503.6L445.4,505L450,499.1L449.4,488.7L451.1,484.8L474.2,461.4L477.9,464.3L482.7,465L487.8,472.4L492.1,471.2L493.8,473.7L495,476.5L493,481.4L493.5,486.4L500.4,490L502.4,494.3L500.9,497L504.1,506L508.1,506.2L513.2,509L520.6,514.5L522,520.8L526.3,530.5L526.3,536L524.3,536.7L526.9,545.6L477.3,545.8L477.3,554.3L452,554L451.7,562.6L439.2,562.5L430.6,571.2L423.2,578.1L422.6,576.9L416.7,578.4L416.1,579.8L399.9,579.9L399.9,601.8L371.7,629.3L368.3,623.6L362.3,623.1L358.6,619L353.7,616.3L349.7,612.8L348.9,609.8L345.2,609.2L343.5,603.5L346.9,599.7L342.6,594.9L342.9,593.2L344.3,588.4L349.5,587.1L348.9,571.2L323.8,546L344.6,524.7L349.7,524.8L349.2,520.1L353.7,515.6Z",424.4,544.2,323.8,461.4,526.9,629.3],"Amador County":["M315.3,369.2L322.1,367.1L323.3,368.5L329.8,364.5L336.1,364.6L346.9,369.6L354.9,369L366.8,365.5L372,365.4L378.2,360.4L379.9,357.1L385.9,355.6L387,350.3L391,349.7L391,369L384.5,370.6L380.8,370L374.5,372.5L366.3,373.8L363.7,372.6L360.3,375.3L357.1,375.2L354.9,377.7L348,381L346.6,385.4L332.7,391.3L325.5,397.9L317.6,397.4L315.3,390L315.3,369.2Z",345.3,375.2,315.3,349.7,391.0,397.9],"El Dorado County":["M396.4,313.3L396.7,320L404.1,326.7L406.4,333L399.6,342.4L391,349.7L387,350.3L385.9,355.6L379.9,357.1L378.2,360.4L372,365.4L366.8,365.5L354.9,369L346.9,369.6L336.1,364.6L329.8,364.5L323.3,368.5L322.1,367.1L315.3,369.2L307.9,348.3L306.2,348.8L309.3,341.4L309.3,338.4L312.4,335.4L314.1,328.5L322.1,326.4L322.1,323.7L328.7,324.8L332.4,320L338.9,319.6L345.8,325.5L351.2,328.6L356,326.9L359.4,323.5L362.3,317.1L377.6,317.6L382.2,316.9L385.3,313.3L396.4,313.3Z",355.1,342.1,306.2,313.3,406.4,369.6],"Monterey County":["M252.9,534.9L254.9,531.5L261.8,528L266.3,530.6L268,535.4L270,536.3L276,542.9L279.4,543.7L281.4,547.7L278.8,548.7L280.3,551.5L288.5,554.4L291.9,559L291.4,564.5L293.9,567.1L292.5,569.8L298.2,569.4L299.1,572.3L311.3,584.6L314.1,589L314.4,592.5L316.4,593.3L316.4,593.3L318.4,590.7L321,592.5L323.3,589.1L328.1,590.7L336.4,599.7L340.6,599.6L339.8,594L337.5,588.9L342.9,593.2L342.6,594.9L346.9,599.7L343.5,603.5L345.2,609.2L348.9,609.8L349.7,612.8L353.7,616.3L358.6,619L362.3,623.1L368.3,623.6L371.7,629.3L374.8,629.4L377.6,633.4L376.2,635.5L379.1,638.1L379.6,641.1L308.2,640.6L289.9,640.5L284.5,634.5L280.5,631.5L278.8,623L277.4,619.9L271.7,617.5L267.4,608.5L260.3,600.4L250.9,594.9L247.8,591.1L245.5,584.2L245.8,580.6L242.7,571.9L243.2,564L240.1,562.6L243,556.3L248.1,559.6L250.6,557L252.6,551.7L254.9,539.6L252.9,534.9Z",298.3,598.2,240.1,528.0,379.6,641.1],"San Bernardino County":["M581.8,737.7L584.7,737.8L584.7,674.9L584.4,654.8L585.8,651.9L583,651.9L584.4,649L584.4,640.3L662.4,640.5L735,640.6L735,639.1L741.9,639L760.6,657.5L780.6,677.6L822.4,719.9L822.2,732.5L826.7,737.4L828.7,743.3L835.3,748.7L842.7,769.3L842.1,774.2L845.8,774.8L854.6,783.4L858.6,785.1L861.7,789.7L862,793.9L854.9,799.5L854.6,801.1L849.8,802.9L846.9,806.4L839.2,809.6L838.1,812L768.3,812.2L768.3,816.6L673.5,816.7L640.2,816.6L640.2,819.5L617.7,819.6L616.8,818.1L605.2,818L604.9,816.6L590.4,816.7L590.4,821.1L586.4,822.9L586.1,827.5L582.7,827.6L581.3,832.9L572.4,825.3L571,822.4L573.8,817.7L576.7,817.9L581,803.4L583.5,791.1L583,786.1L581.8,764.2L581.8,737.7Z",699.9,735.9,571.0,639.0,862.0,832.9],"Tehama County":["M159.8,188.8L159.8,188.8L163.8,188.8L163.8,188.8L165.2,189.3L168.6,185.2L170.1,185.7L178.3,183.5L186,187.2L196.5,181L201.4,182.4L210.5,182.9L227.3,180.2L230.7,178.7L230.7,178.7L237.3,177.4L242.7,178.5L249.8,175.7L259.2,176.3L262.9,174.7L266,176.5L278,175.5L280,184.8L287.1,185.9L290.2,189L287.4,190.2L289.7,192.4L288.2,198.7L285.1,200.9L282.5,200.5L282.5,204.8L281.4,207.8L276.8,209.9L270.9,209.9L270,214.2L266.9,217.4L266,221.8L261.5,221.6L258.1,226.2L257.8,229.3L253.5,231.6L234.4,231.7L232.4,235.9L234.4,240.2L163.5,240.2L161.8,235.5L162.7,229.2L164.9,228.3L163.8,222.2L162.4,220.1L161.8,210L159.5,205.5L160.9,201.3L160.4,195.8L154.7,193.2L153.5,191.3L159.8,188.8Z",219.4,207.5,153.5,174.7,290.2,240.2],"Nevada County":["M315.6,280.9L317.6,278.7L327,277L327,277L328.7,276.6L328.7,276.6L333.2,276.2L337.8,273.8L342.9,268.2L350,267.6L352.6,268.6L354.3,273.7L356.9,275.4L396.4,275.5L396.2,288.3L345.5,288.5L338.9,291.2L332.9,296.7L328.7,299.3L327.8,301.9L324.7,303L319,309L318.1,312.3L314.1,318.6L309,318.8L306.5,316.2L302.5,318.7L295.1,316.5L295.1,296.9L296.2,292.7L299.9,291.8L301,288.3L307.3,282L310.7,280.5L315.6,280.9Z",335.5,289.9,295.1,267.6,396.4,318.8],"Tuolumne County":["M395,376.7L405.8,384.4L412.4,379.8L416.4,378.3L420.6,379L420.4,383.4L425.2,387.3L424.6,391.7L428.1,396.3L426.1,400.3L435.2,406.3L436.6,404.6L440.6,410.3L442,408.8L448,411.5L451.7,417L450.5,423.1L452,425.5L459.1,430.1L458.8,434.6L459.9,440.6L454.5,446.1L451.4,442.2L446,436L442,433.4L436.9,433.7L434,430.7L430.3,430.4L428.1,434.2L424.3,436.1L424.3,438L416.7,442.5L411.5,444.3L407.3,442.7L401.6,443.7L394.7,438.9L390.2,437.2L386.5,441.9L382.2,440.5L381.9,443L377.6,443.6L375.9,446.6L369.4,447.4L372.2,453.5L370.5,455L365.7,451.7L366,456.6L344.9,436.8L346.6,433.9L354,427.4L355.7,423.9L353.7,422.5L355.7,419.6L359.7,418.7L360.6,415.8L369.7,402.6L376.2,391.4L380.2,387.3L384.5,381.2L395,376.7Z",400.2,417.2,344.9,376.7,459.9,456.6],"Santa Barbara County":["M471.3,870.9L473.6,870.3L473.9,873.8L470.8,873.2L471.3,870.9ZM403,812.3L408.1,812.9L411.8,814.8L416.1,814.4L421.5,818L426.9,818.4L428.9,815L434.6,816.8L431.5,820.5L423.5,821.4L418.7,824.1L406.7,822L406.4,816.8L403,812.3ZM377.1,819.8L383.3,819.2L385.9,817.4L389.6,818L393.3,816.4L393.3,820.5L398.4,821.7L398.7,825.8L387,830.4L382.5,827.2L377.1,819.8ZM361.1,816.2L365.7,814.8L367.4,812.4L369.1,815.4L372.8,817.6L366.8,818.1L361.1,816.2ZM345.2,722.5L347.2,723.6L356.9,720.8L362.3,721.3L373.1,729L373.4,725.4L370,719.7L375.9,717.4L375.9,717.4L379.9,717.9L382.2,716.2L383.3,712.5L386.5,710.5L386.5,710.5L389.9,708.7L399,714.4L402.4,714.1L408.1,716.8L410.1,719.3L416.7,722.5L422.6,722.7L427.2,724.9L433.5,730.2L438.6,729.9L440.9,729.9L440.9,773.6L440.6,779.6L438,782.3L431.8,778.7L422.6,778.4L418.1,780.4L413,778.3L406.7,779.1L396.2,774L389.6,774L385.3,772.7L372.8,773.3L359.1,775.2L358.9,772.5L355.2,766.8L350.6,764.3L347.2,764.6L345.5,761.9L349.2,749.6L346,744.4L348.3,734.2L343.5,729.6L345.2,722.5Z",394.9,747.4,343.5,708.7,473.9,873.8],"Trinity County":["M126.2,102L135,105.9L139.3,112.2L148.7,112.3L154.7,116L156.1,119.5L160.9,118.8L163.8,120.7L166.6,117.4L164.9,113.4L161.2,111.3L162.4,104.9L167.2,99.7L174.6,99.2L180.6,93.8L185.4,90.9L186.6,88.2L191.4,86.6L194.3,83.8L199.4,87.6L197.4,92.2L197.1,99.5L198.5,101.8L202.5,104.1L201.4,110.3L197.4,111.3L196.3,117.9L190.3,122.8L190,131L185.2,137.3L185.7,141.5L180.9,145.8L182,147.5L178.3,151.3L181.7,157.3L182.6,162.8L177.2,164.5L174.6,168.8L171.2,169.4L166.6,175.3L159.2,178.1L157,183.2L153.3,186.5L153.5,191.3L154.7,193.2L160.4,195.8L160.9,201.3L159.5,205.5L161.8,210L162.4,220.1L163.8,222.2L115.4,222.3L115.4,219.8L115.4,150.6L115.7,146.6L113.1,134.3L109.4,127.3L114,125.1L119.4,128.4L123.1,125.7L123.1,123.3L126.2,118.1L124.8,113.9L122.5,113.1L124.5,105L126.2,102Z",149.7,155.0,109.4,83.8,202.5,222.3],"Stanislaus County":["M280,471.8L280,471.8L298.2,453.6L305.9,448.2L312.7,445L315,445.9L317.6,444L323.5,446.2L323.3,412.2L327.2,417.1L344.9,436.8L366,456.6L318.7,480L320.1,485.4L299.3,506.6L295.1,501.7L291.4,503.4L289.1,501.6L286.2,505.2L284.2,498.9L281.1,495L280.8,491.7L285.1,488.9L283.7,484.1L284.8,481.8L281.1,480.4L280,477.7L280,471.8Z",317.5,464.2,280.0,412.2,366.0,506.6],"Colusa County":["M179.5,281.6L227.3,281.5L227.3,278.6L237.3,278.6L237.3,281.6L246.7,281.6L245.2,289.6L242.1,296L243.8,300.1L242.4,302L246.9,312.7L250.1,312.9L252.1,316.8L252.4,321.2L250.9,327.5L211.1,327.6L205.7,323.7L205.1,318L198.8,314.6L198.3,307.8L200.2,302.6L197.1,299.1L192.6,299.6L184,296.2L178,291.5L176.6,288.9L179.5,281.6Z",219.3,302.3,176.6,278.6,252.4,327.6],"Alpine County":["M391,369L391,349.7L399.6,342.4L406.4,333L404.1,326.7L429.5,348.7L427.2,353.4L426.9,359.6L432.9,370L431.5,378.9L426.6,380.6L427.8,383.4L425.2,387.3L420.4,383.4L420.6,379L416.4,378.3L412.4,379.8L405.8,384.4L395,376.7L391,375.3L391,369Z",410.9,360.4,391.0,326.7,432.9,387.3],"Siskiyou County":["M117.7,19.9L131,20.1L140.4,19.6L147,19L155,19.7L187.7,19.5L198.3,19.1L215.1,19.2L238.1,19.6L282,20.3L281.1,25L281.1,42.4L281.7,42.4L281.7,77L282,101.7L198.5,101.8L197.1,99.5L197.4,92.2L199.4,87.6L194.3,83.8L191.4,86.6L186.6,88.2L185.4,90.9L180.6,93.8L174.6,99.2L167.2,99.7L162.4,104.9L161.2,111.3L164.9,113.4L166.6,117.4L163.8,120.7L160.9,118.8L156.1,119.5L154.7,116L148.7,112.3L139.3,112.2L135,105.9L126.2,102L123.9,97.3L121.1,83.4L118.8,81.7L106.3,81.8L110,75.4L106.8,66.1L103.7,64.2L104.6,60.8L101.7,60.5L104.3,55.5L106.3,47.4L104.9,45.4L105.1,40.3L102.9,37.5L107.1,33.9L107.7,31.2L110.8,31.7L114,29.5L117.7,19.9Z",195.2,60.8,101.7,19.0,282.0,120.7],"Del Norte County":["M62.4,20.2L93.5,20.4L106.6,20.5L117.7,19.9L114,29.5L110.8,31.7L107.7,31.2L107.1,33.9L102.9,37.5L105.1,40.3L104.9,45.4L106.3,47.4L104.3,55.5L101.7,60.5L104.6,60.8L103.7,64.2L106.8,66.1L110,75.4L106.3,81.8L97.4,81.9L97.4,73.6L74.1,73.5L73,65.3L68.7,54.3L66.4,46L63.8,46.4L59,41.7L61.9,35.4L63.3,25.9L62.4,20.2Z",87.5,45.7,59.0,19.9,117.7,81.9],"Inyo County":["M493.8,473.7L568.7,473.5L621.4,522.9L694,592.3L726.2,623.6L741.9,639L735,639.1L735,640.6L662.4,640.5L584.4,640.3L561.3,640.2L561.3,641.3L554.8,641.1L555.1,633.7L556.8,633.3L555.9,625.6L553.9,623.9L554.8,621L552.8,619.1L551.4,612L549.9,610.2L550.8,604.1L547.4,599.2L545.4,589.9L547.4,586.1L542.8,581.2L543.9,577.9L538.5,576.7L536,572L535.7,566.6L532.3,564.1L532.6,559.6L530,557.2L526.3,550.8L528.9,549.4L526.9,545.6L524.3,536.7L526.3,536L526.3,530.5L522,520.8L520.6,514.5L513.2,509L508.1,506.2L504.1,506L500.9,497L502.4,494.3L500.4,490L493.5,486.4L493,481.4L495,476.5L493.8,473.7Z",602.0,568.8,493.0,473.5,741.9,641.3],"San Joaquin County":["M271.4,410.6L270.9,408L274.9,404.8L275.4,400.6L279.1,394.6L283.4,394.5L284.8,396.8L289.9,397.2L295.9,394.8L299.6,395.6L303.6,394.4L312.2,390.1L315.3,390L317.6,397.4L322.1,411.2L323.3,412.2L323.5,446.2L317.6,444L315,445.9L312.7,445L305.9,448.2L298.2,453.6L280,471.8L277.4,467.4L273.1,465.7L273.1,438.3L274.9,435L271.4,433.9L273.1,426.7L271.1,421.6L273.1,418.3L270.9,416.4L271.4,410.6Z",295.8,426.5,270.9,390.0,323.5,471.8],"Imperial County":["M707.4,877.4L756.1,877.3L758.4,877.1L823,876.6L821.6,878.4L815,879.5L817.3,883.8L814.8,889.4L819,893L818.5,905.2L816.5,910.9L820.4,916.8L821.3,915.3L825,917.4L827,916.3L831.8,917.3L834.4,926.5L835.8,928.7L835.5,935.5L830.4,940.9L831,944.3L823.9,946.6L817,945.4L815.6,948.1L756.4,953.3L705.7,958.2L705.7,912.5L707.7,912.5L707.4,877.4Z",764.3,916.0,705.7,876.6,835.8,958.2],"Calaveras County":["M391,369L391,375.3L395,376.7L384.5,381.2L380.2,387.3L376.2,391.4L369.7,402.6L360.6,415.8L359.7,418.7L355.7,419.6L353.7,422.5L355.7,423.9L354,427.4L346.6,433.9L344.9,436.8L327.2,417.1L323.3,412.2L322.1,411.2L317.6,397.4L325.5,397.9L332.7,391.3L346.6,385.4L348,381L354.9,377.7L357.1,375.2L360.3,375.3L363.7,372.6L366.3,373.8L374.5,372.5L380.8,370L384.5,370.6L391,369Z",352.6,399.6,317.6,369.0,395.0,436.8],"Butte County":["M282.5,204.8L285.4,204.8L285.1,208.5L288.2,211.4L284,218.4L284.8,224.2L284.5,232.9L288.8,234.5L289.4,237.4L294.8,241.9L300.8,249.9L303.9,251.4L306.5,257.2L311.3,260.3L308.7,263.3L305.3,264.5L304.8,268.1L298.2,267.3L298.2,268.7L293.1,268.1L292.5,272.4L290.5,273.9L290.8,277.4L287.7,283.5L285.1,286L279.7,286.6L278.8,288.3L272.6,289.5L268.9,288.1L267.7,290.4L267.4,289.5L245.2,289.6L246.7,281.6L248.4,275L247.8,269L249.5,266.3L238.4,266.6L237.8,264.2L239,255.6L238.4,252.9L242.7,250.2L241.2,246.3L239.3,246.4L234.4,240.2L232.4,235.9L234.4,231.7L253.5,231.6L257.8,229.3L258.1,226.2L261.5,221.6L266,221.8L266.9,217.4L270,214.2L270.9,209.9L276.8,209.9L281.4,207.8L282.5,204.8Z",269.6,253.4,232.4,204.8,311.3,290.4],"Madera County":["M353.7,515.6L358.9,510.3L378.5,503.6L388.2,503.3L392.5,501.7L415.5,478.3L424.3,478.2L424.3,473.9L427.2,473.8L427.2,470.6L429.8,470.6L429.8,463.9L451.4,442.2L454.5,446.1L458.8,448.6L460.2,446.3L466.2,446.6L470.8,451.6L473.3,457L474.2,461.4L451.1,484.8L449.4,488.7L450,499.1L445.4,505L442,503.6L437.7,509L437.2,506.1L434.3,507.2L432.3,505.5L431.2,508.4L433.5,509.5L431.5,513.3L428.1,512.9L426.9,517.3L424.3,515.8L422.9,519.1L420.4,519.5L417.2,523L417.8,525.4L413.2,530.4L411.5,535L405.8,534.1L401.3,536.6L397.9,535.9L394.4,538.5L390.5,537.5L378.5,543.1L367.4,541.5L367.4,538.9L360.6,533.7L360.8,528.9L356.3,519.3L353.7,515.6Z",415.5,498.2,353.7,442.2,474.2,543.1],"Ventura County":["M441.7,817.1L444,818.6L447.1,817.4L447.1,819.9L442.3,820.3L439.7,818.5L441.7,817.1ZM438,782.3L440.6,779.6L440.9,773.6L440.9,729.9L445.7,729.9L445.7,732.1L454,732.1L454,734.3L456.8,734.2L456.8,738.6L477.9,738.8L477.9,740.9L485.3,740.9L503.5,787.6L505.2,795.8L502.4,796.3L502.4,803.2L492.7,803.2L480.7,812.5L480.4,815.5L469.1,810.1L465.6,810L458.8,805.4L454,793.3L451.1,792.4L446.3,787.9L445.1,788.2L439.4,782.6L438,782.3ZM430,892.1L434,891.5L439.7,894.5L442,897.2L438.3,898.5L432.6,896.6L430,892.1Z",469.8,772.8,430.0,729.9,505.2,898.5],"Orange County":["M546.2,845.7L547.9,844.2L548.5,839.7L553.1,832.6L557.3,829.4L557.3,825.4L572.4,825.3L581.3,832.9L588.7,843L592.1,844.2L592.4,849L596.9,849.7L602,854.1L594.1,866.6L594.3,869.5L594.3,873L588.7,874.6L587.5,881.3L584.7,877L580.4,873.8L577.8,874L572.4,865.8L565,860.7L561,859.5L555.3,854.6L550.2,848.9L546.2,845.7Z",574.3,849.7,546.2,825.3,602.0,881.3],"Kern County":["M381.4,641.1L433.5,641.1L491.6,641L525.4,641L549.9,640.8L554.8,641.1L561.3,641.3L561.3,640.2L584.4,640.3L584.4,649L583,651.9L585.8,651.9L584.4,654.8L584.7,674.9L584.7,737.8L581.8,737.7L529.4,738.1L487.6,738.2L485.3,740.9L477.9,740.9L477.9,738.8L456.8,738.6L456.8,734.2L454,734.3L454,732.1L445.7,732.1L445.7,729.9L440.9,729.9L438.6,729.9L438.6,712.3L437.2,710.8L431.5,711.3L432,702L423.2,702.5L423.2,693.7L411.8,693.7L411.8,684.9L406.1,684.9L406.1,676.1L397,676L394.2,670.1L389.9,667.4L389.9,658.5L381.4,658.6L381.4,641.1Z",497.5,685.8,381.4,640.2,585.8,740.9],"Contra Costa County":["M216.8,414L223.3,414.6L226.7,416.9L233.3,413.8L239.3,413.3L243.8,415.3L248.9,413.4L251.2,416.9L254.6,418.2L258.9,417.3L263.2,413.9L264.9,410.4L271.4,410.6L270.9,416.4L273.1,418.3L271.1,421.6L273.1,426.7L271.4,433.9L274.9,435L273.1,438.3L241.5,448L237,445.3L238.1,443.7L234.4,440.1L227,439.5L223.9,438.3L220.2,432.2L216.5,429.4L213.1,430.3L207.9,429.5L203.9,423.7L206.2,424.4L208.8,422.2L208.8,418.8L214.2,418.9L216.8,414Z",243.6,428.0,203.9,410.4,274.9,448.0],"Kings County":["M371.7,629.3L399.9,601.8L399.9,579.9L416.1,579.8L416.7,578.4L422.6,576.9L423.2,578.1L430.6,571.2L434.3,571.2L434,579.8L438.3,579.9L438.3,593.1L434,593.1L433.5,606.2L433.5,641.1L381.4,641.1L379.6,641.1L379.1,638.1L376.2,635.5L377.6,633.4L374.8,629.4L371.7,629.3Z",411.3,612.5,371.7,571.2,438.3,641.1],"Mendocino County":["M77.5,219.9L115.4,219.8L115.4,222.3L163.8,222.2L164.9,228.3L162.7,229.2L161.8,235.5L163.5,240.2L163.5,245.2L165.5,245.2L167.2,249.1L167.8,262L167.5,267.1L163.8,268.3L156.7,268.2L153.5,269.6L152.7,279.2L155.5,286.4L157.2,287.8L157.2,292.2L159,296.4L155,302.6L152.4,302.6L151.3,312.8L153.5,313.5L154.1,317.9L156.4,320.3L159.8,320.3L160.9,326.7L162.7,330L167.2,330.4L166.9,331.9L172.9,335L152.1,334.7L147.8,336L147.8,339.1L129.3,339.4L129.3,342.3L119.1,342.1L116.2,343.2L106.8,334.6L100,324.6L104,317.9L103.7,314.3L99.7,303.5L95.2,292.9L93.2,283.9L94,275.4L97.7,264L96.3,259.6L96.3,254L92.3,246.1L91.2,236.8L86.6,233.7L84.9,229L77.5,219.9Z",127.5,275.9,77.5,219.8,172.9,343.2],"Sonoma County":["M116.2,343.2L119.1,342.1L129.3,342.3L129.3,339.4L147.8,339.1L147.8,336L152.1,334.7L172.9,335L178.6,339.5L183.2,348.9L186.6,349.3L188.3,353.2L186.9,360.2L188.9,363.9L194.8,368L196,373.1L199.7,374.8L198.5,377.6L202.5,382.1L201.7,383.3L206.8,389.5L205.9,391.9L208.8,395.3L210.2,400.6L208.5,404.2L205.7,404.4L206.5,405.8L203.1,408.3L199.1,409L192.8,401.3L186.6,401.9L179.2,399.3L165.8,387.9L161.2,388.3L158.4,390.4L153.5,389.8L153.3,384L148.4,374.9L142.7,370.6L138.7,368.9L132.5,363.4L121.9,348.3L116.2,343.2Z",167.5,367.1,116.2,334.7,210.2,409.0],"Yuba County":["M267.7,290.4L268.9,288.1L272.6,289.5L278.8,288.3L279.7,286.6L285.1,286L287.7,283.5L290.8,277.4L290.5,273.9L292.5,272.4L293.1,268.1L298.2,268.7L298.2,267.3L304.8,268.1L305.3,264.5L308.7,263.3L311.3,260.3L316.7,256L315.3,264.1L312.7,266.3L314.7,268.6L315.6,280.9L310.7,280.5L307.3,282L301,288.3L299.9,291.8L296.2,292.7L295.1,296.9L295.1,316.5L293.1,314.7L288.2,316.8L284.5,320.4L278.6,320.8L274.3,322.8L271.7,328.1L268.9,314.2L270.9,311L268.3,301.8L268.6,297.1L266.9,293.8L267.7,290.4Z",289.4,293.2,266.9,256.0,316.7,328.1],"Merced County":["M299.3,506.6L320.1,485.4L318.7,480L366,456.6L374.5,474.2L375.7,479.9L382.2,490.8L382.5,493.8L389.9,498.1L392.5,501.7L388.2,503.3L378.5,503.6L358.9,510.3L353.7,515.6L349.2,520.1L349.7,524.8L344.6,524.7L323.8,546L322.7,544.8L306.2,536.4L305.3,533.4L301.6,528.5L298.8,527.3L300.2,523.9L297.9,521.7L297.9,517.5L300.8,513.2L297.9,511L299.3,506.6Z",339.8,500.8,297.9,456.6,392.5,546.0],"Tulare County":["M526.9,545.6L528.9,549.4L526.3,550.8L530,557.2L532.6,559.6L532.3,564.1L535.7,566.6L536,572L538.5,576.7L543.9,577.9L542.8,581.2L547.4,586.1L545.4,589.9L547.4,599.2L550.8,604.1L549.9,610.2L551.4,612L552.8,619.1L554.8,621L553.9,623.9L555.9,625.6L556.8,633.3L555.1,633.7L554.8,641.1L549.9,640.8L525.4,641L491.6,641L433.5,641.1L433.5,606.2L434,593.1L438.3,593.1L438.3,579.9L434,579.8L434.3,571.2L430.6,571.2L439.2,562.5L451.7,562.6L452,554L477.3,554.3L477.3,545.8L526.9,545.6Z",491.8,598.0,430.6,545.6,556.8,641.1],"Sacramento County":["M270.3,388.7L271.1,386.8L276,384L275.1,377.1L277.4,375.9L277.1,373.1L274.3,372.3L273.4,368.6L275.7,368.1L276.8,359.9L273.4,359.7L272.6,355.8L270.3,355.6L267.2,351.4L269.4,346.4L278.8,346.5L306.2,348.8L307.9,348.3L315.3,369.2L315.3,390L312.2,390.1L303.6,394.4L299.6,395.6L295.9,394.8L289.9,397.2L284.8,396.8L283.4,394.5L279.1,394.6L275.4,400.6L274.9,404.8L270.9,408L271.4,410.6L264.9,410.4L263.2,413.9L258.9,417.3L254.6,418.2L251.2,416.9L248.9,413.4L254.1,413.9L258.3,411.3L260.9,411.5L262.9,404.1L268.6,400.5L270.3,388.7Z",290.1,375.0,248.9,346.4,315.3,418.2],"Solano County":["M205.7,404.4L222.5,404.5L221,402L222.7,398.7L220.7,393.8L223,392.8L221.6,388.4L233,388.4L231,381.6L227.9,377.1L229.9,368.7L233.6,368.2L237,371.2L242.7,366.7L249.2,366.2L254.9,367.7L258.6,366.3L262.3,367.3L262.3,388.5L270.3,388.7L268.6,400.5L262.9,404.1L260.9,411.5L258.3,411.3L254.1,413.9L248.9,413.4L243.8,415.3L239.3,413.3L233.3,413.8L226.7,416.9L223.3,414.6L216.8,414L214.2,409.5L206.5,405.8L205.7,404.4Z",243.3,393.0,205.7,366.2,270.3,416.9],"San Francisco County":["M211.6,441.4L211.9,441.7L211.6,441.4L211.6,441.4ZM207.1,449.2L198.3,449.2L197.1,441.9L201.1,439.5L205.7,438.9L207.4,440.9L209.4,448.5L207.1,449.2Z",203.1,444.5,197.1,438.9,211.9,449.2],"Mariposa County":["M451.4,442.2L429.8,463.9L429.8,470.6L427.2,470.6L427.2,473.8L424.3,473.9L424.3,478.2L415.5,478.3L392.5,501.7L389.9,498.1L382.5,493.8L382.2,490.8L375.7,479.9L374.5,474.2L366,456.6L365.7,451.7L370.5,455L372.2,453.5L369.4,447.4L375.9,446.6L377.6,443.6L381.9,443L382.2,440.5L386.5,441.9L390.2,437.2L394.7,438.9L401.6,443.7L407.3,442.7L411.5,444.3L416.7,442.5L424.3,438L424.3,436.1L428.1,434.2L430.3,430.4L434,430.7L436.9,433.7L442,433.4L446,436L451.4,442.2Z",404.3,461.8,365.7,430.4,451.4,501.7],"Marin County":["M158.4,390.4L161.2,388.3L165.8,387.9L179.2,399.3L186.6,401.9L192.8,401.3L199.1,409L199.7,412.8L198.3,416.8L202.5,421.2L199.1,423.3L198,427.1L203.4,431.9L201.4,433.1L198.3,430.6L200.2,436.7L196,438.1L193.4,434.8L186,429.6L182.3,430.6L175.8,424.9L172.9,420.3L168.1,417.5L163.5,416.8L157.8,419.6L161.8,408.7L162.7,404.6L159.2,396.7L161.2,395L158.4,390.4Z",180.5,412.5,157.8,387.9,203.4,438.1],"Sutter County":["M245.2,289.6L267.4,289.5L267.7,290.4L266.9,293.8L268.6,297.1L268.3,301.8L270.9,311L268.9,314.2L271.7,328.1L274.3,322.8L278.6,320.8L284.5,320.4L284.5,327.4L280,327.4L280,344.8L278.8,346.5L269.4,346.4L270.3,343.7L262.9,343.7L260,339.6L260,334.9L257.8,332.8L255.2,334.3L252.6,332.3L253.5,328.5L250.9,327.5L252.4,321.2L252.1,316.8L250.1,312.9L246.9,312.7L242.4,302L243.8,300.1L242.1,296L245.2,289.6Z",262.3,316.7,242.1,289.5,284.5,346.5],"Lassen County":["M291.1,101.6L327.2,101.6L396.7,101.6L396.7,145L397,147.9L397,212.8L396.7,246.6L396.4,247.7L395.3,249.1L385.1,249.3L388.2,240.6L388.2,226.1L383.6,223.1L380.8,218.7L379.9,211.4L377.1,209.2L369.7,208.5L364.3,205.3L360.6,199.4L358.3,199.4L356.3,195.1L350.9,193.6L350.9,191.4L347.2,191.4L344.9,189.2L336.1,188.4L333.5,192.2L327.5,195.8L327.5,200L323,200.8L321.6,197.9L317,197.9L312.4,194.4L312.4,175.4L291.4,175.5L291.9,129.4L291.1,129.4L291.1,101.6Z",349.5,152.7,291.1,101.6,397.0,249.3],"Riverside County":["M838.1,812L838.1,817.2L830.1,827.2L832.1,828.9L832.7,833.6L831,834.1L830.7,838.5L832.7,844L833.3,850.3L831,851.4L829.8,860.8L831,864.8L828.4,866.8L823.3,874.3L823,876.6L758.4,877.1L756.1,877.3L707.4,877.4L632.2,877.3L615.7,876.8L615.4,875.1L605.2,871L605.7,869.5L594.3,869.5L594.1,866.6L602,854.1L596.9,849.7L592.4,849L592.1,844.2L588.7,843L581.3,832.9L582.7,827.6L586.1,827.5L586.4,822.9L590.4,821.1L590.4,816.7L604.9,816.6L605.2,818L616.8,818.1L617.7,819.6L640.2,819.5L640.2,816.6L673.5,816.7L768.3,816.6L768.3,812.2L838.1,812Z",714.4,845.7,581.3,812.0,838.1,877.4],"Plumas County":["M278,175.5L291.4,175.5L312.4,175.4L312.4,194.4L317,197.9L321.6,197.9L323,200.8L327.5,200L327.5,195.8L333.5,192.2L336.1,188.4L344.9,189.2L347.2,191.4L350.9,191.4L350.9,193.6L356.3,195.1L358.3,199.4L360.6,199.4L364.3,205.3L369.7,208.5L377.1,209.2L379.9,211.4L380.8,218.7L383.6,223.1L388.2,226.1L388.2,240.6L385.1,249.3L346,249.3L342.6,252.2L336.9,248.1L334.1,249L332.1,245.7L327.5,242.4L322.7,245.9L321.3,252.9L316.7,256L311.3,260.3L306.5,257.2L303.9,251.4L300.8,249.9L294.8,241.9L289.4,237.4L288.8,234.5L284.5,232.9L284.8,224.2L284,218.4L288.2,211.4L285.1,208.5L285.4,204.8L282.5,204.8L282.5,200.5L285.1,200.9L288.2,198.7L289.7,192.4L287.4,190.2L290.2,189L287.1,185.9L280,184.8L278,175.5Z",330.2,219.6,278.0,175.4,388.2,260.3],"Santa Clara County":["M229.3,473.4L234.4,474.1L242.1,473.2L243.8,474.6L248.4,471.7L280,471.8L280,477.7L281.1,480.4L284.8,481.8L283.7,484.1L285.1,488.9L280.8,491.7L281.1,495L284.2,498.9L286.2,505.2L289.1,501.6L291.4,503.4L295.1,501.7L299.3,506.6L297.9,511L300.8,513.2L297.9,517.5L297.9,521.7L300.2,523.9L284.2,523.9L281.4,521.2L278.6,521.7L272.9,530.3L271.1,530.1L271.1,528.1L266,526.7L257.2,515.1L248.9,509.6L246.7,509.5L238.7,505.6L235.6,501L231,497.7L225.9,491.4L222.7,488.2L224.2,487.4L221.9,484L223,476.8L225,474.7L229.3,473.4Z",262.0,496.8,221.9,471.7,300.8,530.3],"Placer County":["M284.5,320.4L288.2,316.8L293.1,314.7L295.1,316.5L302.5,318.7L306.5,316.2L309,318.8L314.1,318.6L318.1,312.3L319,309L324.7,303L327.8,301.9L328.7,299.3L332.9,296.7L338.9,291.2L345.5,288.5L396.2,288.3L396.4,303.5L396.4,308.7L396.4,313.3L385.3,313.3L382.2,316.9L377.6,317.6L362.3,317.1L359.4,323.5L356,326.9L351.2,328.6L345.8,325.5L338.9,319.6L332.4,320L328.7,324.8L322.1,323.7L322.1,326.4L314.1,328.5L312.4,335.4L309.3,338.4L309.3,341.4L306.2,348.8L278.8,346.5L280,344.8L280,327.4L284.5,327.4L284.5,320.4Z",339.7,313.7,278.8,288.3,396.4,348.8],"San Luis Obispo County":["M289.9,640.5L308.2,640.6L379.6,641.1L381.4,641.1L381.4,658.6L389.9,658.5L389.9,667.4L394.2,670.1L397,676L406.1,676.1L406.1,684.9L411.8,684.9L411.8,693.7L423.2,693.7L423.2,702.5L432,702L431.5,711.3L437.2,710.8L438.6,712.3L438.6,729.9L433.5,730.2L427.2,724.9L422.6,722.7L416.7,722.5L410.1,719.3L408.1,716.8L402.4,714.1L399,714.4L389.9,708.7L386.5,710.5L386.5,710.5L383.3,712.5L382.2,716.2L379.9,717.9L375.9,717.4L375.9,717.4L370,719.7L373.4,725.4L373.1,729L362.3,721.3L356.9,720.8L347.2,723.6L345.2,722.5L346.6,713.8L346.3,707.7L341.2,702.8L337.2,702.2L336.4,704L328.7,699.3L325.5,695.2L328.4,683.9L327.8,679.7L324.7,675.1L317,673.9L309.3,665.1L304.2,656.5L297.3,654.3L292.5,648.6L292.2,644.8L289.9,640.5Z",364.5,681.2,289.9,640.5,438.6,730.2],"San Mateo County":["M198.3,449.2L207.1,449.2L209.9,458.4L209.4,460.8L217,462.7L224.7,469.6L227,469.2L229.3,473.4L225,474.7L223,476.8L221.9,484L224.2,487.4L222.7,488.2L225.9,491.4L225.9,498.5L218.8,498.5L218.8,501L212.8,501.3L214.8,509.3L211.3,508.3L210.8,505.6L205.9,500.5L204.8,495.1L206.2,484L202.8,476.4L202.2,471.9L198.8,470.7L197.1,467.9L196.8,462.4L198.8,455.6L198.3,449.2Z",211.8,477.6,196.8,449.2,229.3,509.3],"Mono County":["M425.2,387.3L427.8,383.4L426.6,380.6L431.5,378.9L432.9,370L426.9,359.6L427.2,353.4L429.5,348.7L450,366.5L463.6,378.6L469.3,383.9L487.3,399.5L521.5,430.4L551.1,457.5L568.7,473.5L493.8,473.7L492.1,471.2L487.8,472.4L482.7,465L477.9,464.3L474.2,461.4L473.3,457L470.8,451.6L466.2,446.6L460.2,446.3L458.8,448.6L454.5,446.1L459.9,440.6L458.8,434.6L459.1,430.1L452,425.5L450.5,423.1L451.7,417L448,411.5L442,408.8L440.6,410.3L436.6,404.6L435.2,406.3L426.1,400.3L428.1,396.3L424.6,391.7L425.2,387.3Z",485.0,426.1,424.6,348.7,568.7,473.7],"San Diego County":["M587.5,881.3L588.7,874.6L594.3,873L594.3,869.5L605.7,869.5L605.2,871L615.4,875.1L615.7,876.8L632.2,877.3L707.4,877.4L707.7,912.5L705.7,912.5L705.7,958.2L624.8,966.6L624,958.2L621.4,952.8L619.1,951.1L615.1,953.1L614.3,947.4L614.6,941.3L612.3,937.8L614.9,932.6L612.3,918.7L608.6,907.8L606,903.2L594.6,886.6L587.5,881.3Z",655.7,916.6,587.5,869.5,707.7,966.6],"Napa County":["M188.3,353.2L201.1,349.5L206.5,339.6L208.5,338.3L206.8,333.5L210.2,336.5L215.1,336L220.2,350L224.7,354.5L227.9,361.6L229.9,368.7L227.9,377.1L231,381.6L233,388.4L221.6,388.4L223,392.8L220.7,393.8L222.7,398.7L221,402L222.5,404.5L205.7,404.4L208.5,404.2L210.2,400.6L208.8,395.3L205.9,391.9L206.8,389.5L201.7,383.3L202.5,382.1L198.5,377.6L199.7,374.8L196,373.1L194.8,368L188.9,363.9L186.9,360.2L188.3,353.2Z",211.7,369.3,186.9,333.5,233.0,404.5],"Alameda County":["M213.1,430.3L216.5,429.4L220.2,432.2L223.9,438.3L227,439.5L234.4,440.1L238.1,443.7L237,445.3L241.5,448L273.1,438.3L273.1,465.7L277.4,467.4L280,471.8L280,471.8L248.4,471.7L243.8,474.6L242.1,473.2L234.4,474.1L232.7,470.9L229.3,469.3L226.4,461.8L224.4,452.4L218.5,447.8L217.9,443.8L211.9,441.7L211.6,441.4L214.2,435.2L213.1,430.3Z",246.9,455.4,211.6,429.4,280.0,474.6],"Yolo County":["M211.1,327.6L250.9,327.5L253.5,328.5L252.6,332.3L255.2,334.3L257.8,332.8L260,334.9L260,339.6L262.9,343.7L270.3,343.7L269.4,346.4L267.2,351.4L270.3,355.6L272.6,355.8L273.4,359.7L276.8,359.9L275.7,368.1L273.4,368.6L274.3,372.3L277.1,373.1L277.4,375.9L275.1,377.1L276,384L271.1,386.8L270.3,388.7L262.3,388.5L262.3,367.3L258.6,366.3L254.9,367.7L249.2,366.2L242.7,366.7L237,371.2L233.6,368.2L229.9,368.7L227.9,361.6L224.7,354.5L220.2,350L215.1,336L210.2,336.5L206.8,333.5L204.5,329.6L205.9,327.4L211.1,327.6Z",245.6,351.3,204.5,327.4,277.4,388.7],"Lake County":["M167.8,262L179.7,261.9L180,274.9L179.5,281.6L176.6,288.9L178,291.5L184,296.2L192.6,299.6L197.1,299.1L200.2,302.6L198.3,307.8L198.8,314.6L205.1,318L205.7,323.7L211.1,327.6L205.9,327.4L204.5,329.6L206.8,333.5L208.5,338.3L206.5,339.6L201.1,349.5L188.3,353.2L186.6,349.3L183.2,348.9L178.6,339.5L172.9,335L166.9,331.9L167.2,330.4L162.7,330L160.9,326.7L159.8,320.3L156.4,320.3L154.1,317.9L153.5,313.5L151.3,312.8L152.4,302.6L155,302.6L159,296.4L157.2,292.2L157.2,287.8L155.5,286.4L152.7,279.2L153.5,269.6L156.7,268.2L163.8,268.3L167.5,267.1L167.8,262Z",178.2,309.9,151.3,261.9,211.1,353.2],"Los Angeles County":["M507.5,872.2L512.1,872.6L520,877.1L526,879L526.3,881.2L530.8,886.4L529.4,890.1L525.7,888L518.3,887.4L516.6,884.4L516.6,878L510.9,876.6L507.5,872.2ZM507.2,916.9L509.8,916.6L516,926.6L527.4,937.8L524.6,937.5L521.5,939.3L516.6,935.6L512.9,929.4L508.9,919.2L507.2,916.9ZM485.3,740.9L487.6,738.2L529.4,738.1L581.8,737.7L581.8,764.2L583,786.1L583.5,791.1L581,803.4L576.7,817.9L573.8,817.7L571,822.4L572.4,825.3L557.3,825.4L557.3,829.4L553.1,832.6L548.5,839.7L547.9,844.2L546.2,845.7L541.4,843.6L540.8,847.7L534.8,849.7L529.7,848.5L526.9,846.3L522.6,845.8L521.5,842.5L524,839.6L524.3,835.9L520.3,825.9L517.2,820.5L512.3,816.2L502.4,816.1L496.1,816.8L491.6,819.8L487.6,816.6L480.4,815.5L480.7,812.5L492.7,803.2L502.4,803.2L502.4,796.3L505.2,795.8L503.5,787.6L485.3,740.9Z",538.1,784.2,480.4,737.7,583.5,939.3],"Glenn County":["M163.5,240.2L234.4,240.2L239.3,246.4L241.2,246.3L242.7,250.2L238.4,252.9L239,255.6L237.8,264.2L238.4,266.6L249.5,266.3L247.8,269L248.4,275L246.7,281.6L237.3,281.6L237.3,278.6L227.3,278.6L227.3,281.5L179.5,281.6L180,274.9L179.7,261.9L167.8,262L167.2,249.1L165.5,245.2L163.5,245.2L163.5,240.2Z",207.0,260.2,163.5,240.2,249.5,281.6],"Santa Cruz County":["M225.9,491.4L231,497.7L235.6,501L238.7,505.6L246.7,509.5L248.9,509.6L257.2,515.1L266,526.7L271.1,528.1L271.1,530.1L267.4,528.8L266.3,530.6L261.8,528L254.9,531.5L252.9,534.9L248.9,526.8L245.5,523.1L242.7,522.2L240.1,524.6L229.6,524.4L221.6,518.6L214.8,509.3L212.8,501.3L218.8,501L218.8,498.5L225.9,498.5L225.9,491.4Z",237.9,514.4,212.8,491.4,271.1,534.9],"Humboldt County":["M74.1,73.5L97.4,73.6L97.4,81.9L106.3,81.8L118.8,81.7L121.1,83.4L123.9,97.3L126.2,102L124.5,105L122.5,113.1L124.8,113.9L126.2,118.1L123.1,123.3L123.1,125.7L119.4,128.4L114,125.1L109.4,127.3L113.1,134.3L115.7,146.6L115.4,150.6L115.4,219.8L77.5,219.9L73,217L73,213.4L70.7,209.7L64.4,206.9L50.5,193.9L51.6,188.5L50.5,182.5L46.8,176.2L49.3,167.7L53.3,158.4L65.3,135.6L68.4,127.4L70.4,117.2L67,114L66.7,105.7L67.8,105.5L71,97L73.5,82.5L74.1,73.5Z",89.2,150.0,46.8,73.5,126.2,219.9],"Modoc County":["M282,20.3L314.4,20.7L327,20.6L370.5,20.7L396.7,20.5L396.7,20.6L396.7,101.6L327.2,101.6L291.1,101.6L282,101.7L281.7,77L281.7,42.4L281.1,42.4L281.1,25L282,20.3Z",339.1,61.1,281.1,20.3,396.7,101.7]};
-const mapValue=(m,n)=>{const r=series(m,n,$("capita").checked);return r&&r.geo===n?r.s:null};
-const mapMetrics=()=>M.filter(m=>!m.same&&BAY.filter(n=>mapValue(m,n)).length>=6);
-let mapId="unemp";
+let mapId="unemp",mapChg=true,mapAll=false;
 function countyMap(){
-  const list=mapMetrics();if(!list.some(m=>m.id===mapId))mapId=(list[0]||{}).id;
-  options($("mapm"),list,mapId);$("mapm").value=mapId;
-  const m=M.find(x=>x.id===mapId);if(!m){$("map").textContent="No county figures loaded.";$("maptable").innerHTML="";return}
-  const chg=$("mapv").value==="yoy",names=$("mapa").value==="bay"?BAY:Object.keys(GEO);
-  const have=names.map(n=>[n,mapValue(m,n)]).filter(x=>x[1]);
-  // color only counties reporting the same period, so unlike dates are never compared
-  const tally={};have.forEach(([,s])=>{const l=s[s.length-1].l;tally[l]=(tally[l]||0)+1});
-  const period=Object.keys(tally).sort((a,b)=>tally[b]-tally[a]||when(b)-when(a))[0];
-  const val={};have.forEach(([n,s])=>{const p=s.find(p=>p.l===period);if(!p)return;const q=chg&&back(s,p),v=chg?(q?change(m,p,q):null):p.v;if(v!=null&&isFinite(v))val[n]=v});
-  const sorted=Object.values(val).sort((a,b)=>a-b),size=Object.values(val).map(Math.abs).sort((a,b)=>a-b),cap=size[Math.floor(.9*(size.length-1))]||1;
-  const STEPS=[18,34,52,72,95],mix=(c,k)=>`color-mix(in srgb,var(${c}) ${k}%,var(--card))`;
-  const bin=v=>Math.min(4,Math.floor(5*sorted.indexOf(v)/sorted.length));
-  const fill=v=>v==null?"var(--rule)":chg?mix(v>0?"--c1":"--c0",Math.round(8+72*Math.min(1,Math.abs(v)/cap))):mix("--c0",STEPS[bin(v)]);
-  const f=fmt(m.unit,chg?"yoy":"level"),short_=n=>n.replace(/ County$/,"");
-  const shown=names.filter(n=>GEO[n]),x0=Math.min(...shown.map(n=>GEO[n][3]))-6,y0=Math.min(...shown.map(n=>GEO[n][4]))-6,w=Math.max(...shown.map(n=>GEO[n][5]))+6-x0,h=Math.max(...shown.map(n=>GEO[n][6]))+6-y0;
-  const bay=$("mapa").value==="bay",px=w/(bay?620:480); // map units per screen pixel at full width
-  // every county is drawn, so the Bay view shows its neighbours in outline
-  let g=Object.keys(GEO).map(n=>{const inside=names.includes(n);return`<path d="${GEO[n][0]}" data-n="${inside?esc(n):""}" style="fill:${inside?fill(val[n]):"transparent"};stroke:${state.sel.includes(n)?"var(--ink)":inside?"var(--card)":"var(--rule)"};stroke-width:${(state.sel.includes(n)?2.5:1)*px}"/>`}).join("");
-  if(bay){const nudge={"San Francisco County":[-40,4],"San Mateo County":[-14,14],"Marin County":[-8,-4],"Alameda County":[6,2]};
-    g+=names.map(n=>{const o=nudge[n]||[0,0],x=GEO[n][1]+o[0]*px,y=GEO[n][2]+o[1]*px;
-      return`<text x="${x}" y="${y}" text-anchor="middle" style="font-size:${12*px}px;fill:var(--ink);paint-order:stroke;stroke:var(--card);stroke-width:${3*px}px;pointer-events:none"><tspan x="${x}">${esc(short_(n))}</tspan>`+(val[n]==null?"":`<tspan x="${x}" dy="${13*px}" style="font-weight:700">${f(val[n])}</tspan>`)+"</text>"}).join("")}
-  const key=sw=>`<span><i style="background:${sw[0]}"></i>${sw[1]}</span>`;
-  const legend=(chg?[[mix("--c0",70),"Down"],[mix("--c1",70),"Up"]]:STEPS.map((k,i)=>{const v=sorted.filter(v=>bin(v)===i);return v.length?[mix("--c0",k),v.length>1?f(v[0])+" to "+f(v[v.length-1]):f(v[0])]:null}).filter(Boolean)).concat([["var(--rule)","No figure"]]);
-  $("map").innerHTML=`<div class="key">${legend.map(key).join("")}</div><svg viewBox="${x0} ${y0} ${w} ${h}" style="max-height:38rem" role="img" aria-label="County map: ${esc(title(m))}">${g}</svg><div class="tip" hidden></div>`;
-  $("mapnote").textContent=(period?label(period)+(chg?", change from a year earlier. ":". "):"")+"Click a county to put it in focus.";
+  const own=(m,n)=>{let r=read(m,n);if(!r||r.geo!==n)return null;return scaled(m,n,r)};
+  const list=M.filter(m=>!m.national&&BAY.filter(n=>own(m,n)).length>=6);if(!list.length){$("mapcard").textContent="No county figures loaded.";return}
+  const m=list.find(x=>x.id===mapId)||list[0];
+  const names=mapAll?Object.keys(GEO):BAY;
+  const have=names.map(n=>[n,own(m,n)]).filter(x=>x[1]);
+  const tally={};have.forEach(([,r])=>{const l=r.s[r.s.length-1].l;tally[l]=(tally[l]||0)+1});
+  const period=Object.keys(tally).sort((a,b)=>tally[b]-tally[a]||when(b)-when(a))[0],chgView=mapChg&&!m.acs;
+  const v={};have.forEach(([n,r])=>{const p=r.s.find(p=>p.l===period);if(!p)return;if(chgView){const q=at(r.s,p.t-1),c=q&&diff(m,p.v,q.v);if(c!=null&&isFinite(c))v[n]=c}else v[n]=p.v});
+  const sorted=Object.values(v).sort((a,b)=>a-b),size=sorted.map(Math.abs).sort((a,b)=>a-b),cap=size[Math.floor(.9*(size.length-1))]||1,STEPS=[18,34,52,72,95],mix=(c,k)=>`color-mix(in srgb,var(${c}) ${k}%,var(--card))`,bin=x=>Math.min(4,Math.floor(5*sorted.indexOf(x)/sorted.length));
+  const fill=x=>x==null?"var(--rule)":chgView?mix(x>0?"--up":"--down",Math.round(8+72*Math.min(1,Math.abs(x)/cap))):mix("--c0",STEPS[bin(x)]),f=x=>chgView?delta(m,x):val(m,x);
+  const x0=Math.min(...names.map(n=>GEO[n][3]))-6,y0=Math.min(...names.map(n=>GEO[n][4]))-6,w=Math.max(...names.map(n=>GEO[n][5]))+6-x0,ht=Math.max(...names.map(n=>GEO[n][6]))+6-y0,px=w/(mapAll?480:620);
+  let g=Object.keys(GEO).map(n=>{const inside=names.includes(n);return`<path d="${GEO[n][0]}" data-n="${inside?esc(n):""}" style="fill:${inside?fill(v[n]):"transparent"};stroke:${inside?"var(--card)":"var(--rule)"};stroke-width:${px}"/>`}).join("");
+  if(!mapAll){const nudge={"San Francisco County":[-40,4],"San Mateo County":[-14,14],"Marin County":[-8,-4],"Alameda County":[6,2]};
+    g+=names.map(n=>{const o=nudge[n]||[0,0],x=GEO[n][1]+o[0]*px,y=GEO[n][2]+o[1]*px;return`<text x="${x}" y="${y}" text-anchor="middle" style="font-size:${12*px}px;fill:var(--ink);paint-order:stroke;stroke:var(--card);stroke-width:${3*px}px;pointer-events:none"><tspan x="${x}">${esc(n.replace(" County",""))}</tspan>${v[n]==null?"":`<tspan x="${x}" dy="${13*px}" style="font-weight:700">${f(v[n])}</tspan>`}</text>`}).join("")}
+  const src=have.length?have[0][1]:null;
+  $("mapcard").innerHTML=`<div class="row" style="margin-top:0"><select id="mapm" aria-label="Measure on the map">${list.map(x=>`<option value="${x.id}"${x.id===m.id?" selected":""}>${esc(x.title)}</option>`).join("")}</select>
+   <button id="mapc" aria-pressed="${chgView}" ${m.acs?"disabled":""}>1-year change</button><button id="mapa" aria-pressed="${mapAll}">All California</button></div>
+   <div class="plot" id="map"><svg viewBox="${x0} ${y0} ${w} ${ht}" style="max-height:36rem" role="img" aria-label="County map">${g}</svg><div class="tip" hidden></div></div>
+   <small>${period?label(period):""}${chgView?", change from a year earlier; orange rose, blue fell":", latest figure; darker is higher"}${perCapita(m)?", per 100,000 residents":""}. Gray has no figure for this period. Select a county to open its page.${src?" Source: "+srcLink(src)+".":""}</small>`;
+  $("mapm").onchange=()=>{mapId=$("mapm").value;countyMap()};$("mapc").onclick=()=>{mapChg=!mapChg;countyMap()};$("mapa").onclick=()=>{mapAll=!mapAll;countyMap()};
   const tip=$("map").querySelector(".tip");
   $("map").querySelectorAll("path").forEach(p=>{const n=p.dataset.n;if(!n)return;p.style.cursor="pointer";
-    p.onmousemove=e=>{const b=$("map").getBoundingClientRect();tip.innerHTML=`<b>${esc(n)}</b><br>${val[n]==null?"No figure":f(val[n])}`;tip.hidden=false;
-      tip.style.left=Math.max(0,Math.min(b.width-tip.offsetWidth,e.clientX-b.left+14))+"px";tip.style.top=e.clientY-b.top+12+"px"};
-    p.onmouseleave=()=>tip.hidden=true;
-    p.onclick=()=>{state.sel=[n,...state.sel.filter(x=>x!==n)].slice(0,5);render()}});
-  $("maptable").innerHTML="<table><tr><th>County</th><th>"+esc(title(m))+"</th></tr>"+Object.entries(val).sort((a,b)=>b[1]-a[1]).map(([n,v])=>`<tr><td>${esc(n)}</td><td>${f(v)}</td></tr>`).join("")+"</table>"}
+    p.onmousemove=e=>{const b=$("map").getBoundingClientRect();tip.innerHTML=`<b>${esc(n)}</b><br>${v[n]==null?"No figure":f(v[n])}`;tip.hidden=false;tip.style.left=Math.max(0,Math.min(b.width-tip.offsetWidth,e.clientX-b.left+14))+"px";tip.style.top=e.clientY-b.top+12+"px"};
+    p.onmouseleave=()=>tip.hidden=true;p.onclick=()=>location.hash=pagehref(n)})}
 
-// ---- ranking and scatter across Bay Area cities
-const bayCities=()=>Object.keys(PLACES).filter(n=>isCity(n)&&BAY.includes(countyOf(n))&&(!D.pop||D.pop.places[n]));
-const cityValue=(m,n,view)=>{const r=series(m,n,$("capita").checked);if(!r||r.geo!==n&&r.geo!==AIRPORT[n])return null;
-  const p=r.s[r.s.length-1];if(p.t<new Date().getFullYear()-3)return null;if(view==="level")return p.v;const q=back(r.s,p);return q?change(m,p,q):null};
-const cityMetrics=()=>M.filter(m=>!m.same&&bayCities().filter(n=>cityValue(m,n,"level")!=null).length>=5);
-function options(sel,list,def){const now=sel.value||def;sel.innerHTML=list.map(m=>`<option value="${m.id}">${esc(title(m))}</option>`).join("");if(list.some(m=>m.id===now))sel.value=now}
-function rank(){
-  const m=M.find(m=>m.id===$("rankm").value);if(!m){$("rank").textContent="No city figures yet.";return}
-  const view=$("rankv").value,rows=bayCities().map(n=>({n,v:cityValue(m,n,view)})).filter(r=>r.v!=null&&isFinite(r.v)).sort((a,b)=>b.v-a.v);
-  const max=Math.max(...rows.map(r=>Math.abs(r.v)))||1,mine=r=>state.sel.includes(r.n);
-  const shown=rows.filter((r,i)=>i<20||mine(r));
-  $("rank").innerHTML=`<p><small>${rows.length} cities with figures. Showing the top 20 and your places.</small></p>`+shown.map(r=>`<div class="rank${mine(r)?" me":""}"><span>${rows.indexOf(r)+1}. ${esc(r.n)}</span><span><div style="width:${(100*Math.abs(r.v)/max).toFixed(1)}%"></div></span><span>${fmt(m.unit,view)(r.v)}</span></div>`).join("")}
-function scatter(){
-  const a=M.find(m=>m.id===$("sx").value),b=M.find(m=>m.id===$("sy").value),el=$("scatter");if(!a||!b){el.textContent="No city figures yet.";return}
-  const pts=bayCities().map(n=>({n,x:cityValue(a,n,"level"),y:cityValue(b,n,"level")})).filter(p=>p.x!=null&&p.y!=null);
-  if(pts.length<3){el.textContent="Too few cities have both figures.";return}
-  const W=900,H=440,range=k=>{const v=pts.map(p=>p[k]),lo=Math.min(...v),hi=Math.max(...v),pad=(hi-lo)*.05||1;return[lo-pad,hi+pad]};
-  const[x0,x1]=range("x"),[y0,y1]=range("y"),X=v=>60+(v-x0)/(x1-x0)*(W-80),Y=v=>14+(y1-v)/(y1-y0)*(H-54);
-  let g="";for(let i=0;i<5;i++){const xv=x0+(x1-x0)*i/4,yv=y0+(y1-y0)*i/4;g+=`<text x="${X(xv)}" y="${H-22}" text-anchor="middle">${fmt(a.unit,"level")(xv)}</text><text x="54" y="${Y(yv)+4}" text-anchor="end">${fmt(b.unit,"level")(yv)}</text><line x1="60" x2="${W-20}" y1="${Y(yv)}" y2="${Y(yv)}" stroke="var(--rule)"/>`}
-  g+=`<text x="${W/2}" y="${H-4}" text-anchor="middle">${esc(title(a))}</text>`;
-  g+=pts.map((p,i)=>{const s=state.sel.indexOf(p.n);return`<circle data-i="${i}" cx="${X(p.x)}" cy="${Y(p.y)}" r="${s<0?5:8}" fill="${s<0?"var(--mute)":`var(--c${s%5})`}" fill-opacity=".8"/>`+(s<0?"":`<text x="${X(p.x)+10}" y="${Y(p.y)+4}">${esc(p.n)}</text>`)}).join("");
-  el.innerHTML=`<small>Up: ${esc(title(b))}</small><svg viewBox="0 0 ${W} ${H}">${g}</svg><div class="tip" hidden></div>`;
-  const tip=el.lastChild;el.querySelectorAll("circle").forEach(c=>c.onmouseenter=c.onclick=()=>{const p=pts[c.dataset.i],box=el.getBoundingClientRect(),d=c.getBoundingClientRect();
-    tip.innerHTML=`<b>${esc(p.n)}</b><br>${fmt(a.unit,"level")(p.x)} across<br>${fmt(b.unit,"level")(p.y)} up`;tip.hidden=false;tip.style.left=Math.max(0,Math.min(box.width-150,d.left-box.left+12))+"px";tip.style.top=d.top-box.top+"px"})}
-
-// ---- page
-let tab="Overview";
-function tabs(){const names=["Overview",...new Set(M.map(m=>m.topic))].concat("All charts","Compare cities");
-  $("tabs").innerHTML=names.map(t=>`<button aria-current="${t===tab}">${t}</button>`).join("");
-  $("tabs").querySelectorAll("button").forEach(b=>b.onclick=()=>{tab=b.textContent;render()})}
-function chips(){
-  $("focus").innerHTML="<small>Key places:</small>"+FOCUS.map(n=>`<button data-n="${n}" aria-pressed="${state.sel.includes(n)}">${n}</button>`).join("");
-  $("focus").querySelectorAll("button").forEach(b=>b.onclick=()=>toggle(b.dataset.n));
-  $("chosen").innerHTML="<small>Showing:</small>"+state.sel.map((n,i)=>`<button data-n="${esc(n)}" title="Remove" style="border-color:var(--c${i%5});border-width:2px">${esc(n)} ✕</button>`).join("")
-    +["California","United States"].filter(n=>!state.sel.includes(n)).map(n=>`<button data-n="${n}">+ ${n}</button>`).join("");
-  $("chosen").querySelectorAll("button").forEach(b=>b.onclick=()=>toggle(b.dataset.n))}
-function toggle(n){const s=state.sel;if(s.includes(n)){if(s.length>1)s.splice(s.indexOf(n),1)}else{if(s.length>=5)s.pop();s.push(n)}render()}
-function typed(){const v=$("find").value.trim().toLowerCase();return Object.keys(PLACES).find(n=>n.toLowerCase()===v)}
-$("add").onclick=()=>{const n=typed();if(n&&!state.sel.includes(n))toggle(n);$("find").value=""};
-$("only").onclick=()=>{const n=typed();if(n){state.sel=[n];$("find").value="";render()}};
-
-function render(){
-  history.replaceState(null,"","#"+encodeURIComponent(JSON.stringify(state)));
-  chips();
-  tabs();
-  $("heading").textContent=tab==="Overview"?state.sel[0]+" at a glance":tab;
-  $("overview").hidden=tab!=="Overview";$("compare").hidden=tab!=="Compare cities";
-  const groups=$("groups");groups.innerHTML="";
-  if(tab!=="Overview"&&tab!=="Compare cities")["Updated daily or weekly","Updated monthly","Updated quarterly","Updated yearly"].forEach((g,freq)=>{
-    const cards=M.filter(m=>m.freq===freq&&(tab==="All charts"||m.topic===tab)).map(card).filter(Boolean);if(!cards.length)return;
-    const grid=document.createElement("div");grid.className="grid";cards.forEach(c=>grid.append(c));
-    const h=document.createElement("h2");h.textContent=g;groups.append(h,grid)});
-  if(tab!=="Overview"&&tab!=="Compare cities"&&!groups.children.length)groups.textContent="No figures on this topic for these places.";
-  if(tab==="Overview"){tiles();hero();countyMap();heat();breaks();moves()}
-  if(tab==="Compare cities"){const list=cityMetrics();options($("rankm"),list,"unemp");options($("sx"),list,"rent");options($("sy"),list,"unemp");rank();scatter()}}
-
-["view","range","smooth","capita"].forEach(i=>$(i).onchange=render);
-$("mapm").onchange=()=>{mapId=$("mapm").value;countyMap()};$("mapv").onchange=$("mapa").onchange=countyMap;
-$("herom").onchange=()=>{heroId=$("herom").value;hero()};$("rankm").onchange=$("rankv").onchange=rank;$("sx").onchange=$("sy").onchange=scatter;$("close").onclick=()=>$("dlg").close?$("dlg").close():$("dlg").removeAttribute("open");
-
+// ---- navigation
+function nav(){
+  const here=decodeURIComponent(location.hash||"#/"),link=(h,t)=>`<a href="${h}"${decodeURIComponent(h)===here?' aria-current="page"':""}>${esc(t)}</a>`;
+  $("nav").innerHTML="<strong>Bay Area data</strong>"+link("#/","Changes to watch")+"<em>Places</em>"+[...KEY_CITIES,REGION,...KEY_COUNTIES,CA].map(n=>link(pagehref(n),n)).join("")
+    +"<em>Compare</em>"+link("#/cities","Cities")+link("#/counties","Counties")+link("#/states","States")+'<em>Other</em><a href="topics.html">Single-topic pages</a>'}
+function route(){
+  cache.clear();nav();const h=decodeURIComponent(location.hash.replace(/^#\/?/,""));
+  if(h.startsWith("place/"))placePage(h.slice(6));else if(COMPARE[h])comparePage(h);else alertsPage();
+  window.scrollTo&&window.scrollTo(0,0)}
+const FILES="jobs ces housing compare rent people demographics pop crime solved traffic calls mec unhoused deaths_recent deaths overdose bart airports water wages vc gdp salestax business cityfunds countyfunds tests air data".split(" ");
 (async()=>{
-  const files=[...new Set(M.map(m=>m.file).concat("jobs","pop","calls","ces","housing"))];
-  await Promise.all(files.map(async f=>{try{const r=await fetch(f+".json",{cache:"no-cache"});if(r.ok)D[f]=await r.json()}catch(e){}}));
+  await Promise.all(FILES.map(async f=>{try{const r=await fetch(f+".json",{cache:"no-cache"});if(r.ok)D[f]=await r.json()}catch(e){}}));
   D.jobIndex={};
-  for(const a of (D.jobs?D.jobs.areas:[])){
-    const kind=a.kind==="place"?"city":a.kind,n=kind==="city"?a.name.replace(/ (city|town|CDP)$/,""):a.name;
-    if(kind==="city"&&D.jobIndex[n]&&/CDP$/.test(a.name))continue;
-    D.jobIndex[n]=a;PLACES[n]={name:n,kind,county:a.counties[0]}}
-  PLACES["United States"]={name:"United States",kind:"nation"};
-  $("places").innerHTML=Object.keys(PLACES).sort().map(n=>`<option value="${esc(n)}">`).join("");
-  const missing=files.filter(f=>!D[f]);
-  $("status").textContent=missing.length?"Not loaded yet: "+missing.join(", ")+".":"";
-  render()})();
+  for(const a of (D.jobs?D.jobs.areas:[])){const k=a.kind==="place"?"city":a.kind;if(k==="state"){D.jobIndex[CA]=a;continue}
+    const n=k==="city"?a.name.replace(/ (city|town|CDP)$/,""):a.kind==="county"&&!a.name.endsWith("County")?a.name+" County":a.name;
+    if(k==="city"&&D.jobIndex[n]&&/CDP$/.test(a.name))continue;D.jobIndex[n]=a;PLACES[n]={name:n,kind:k,county:a.counties[0]}}
+  const missing=FILES.filter(f=>!D[f]);
+  $("status").innerHTML=missing.length?`<div class="card"><small>Not loaded yet: ${missing.map(x=>x==="compare"?"the state and national comparison file":x).join(", ")}. Figures from ${missing.length>1?"those sources":"that source"} are left out until the next successful update.</small></div>`:"";
+  window.addEventListener("hashchange",route);route()})();
 </script>
 </html>

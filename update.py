@@ -232,3 +232,8 @@ try:  # Santa Clara County Medical Examiner-Coroner
     import mec; mec.main()
 except Exception as e:
     print(f"::warning::Medical examiner data failed: {e!r}")
+
+try:  # state and national figures for comparisons
+    import compare; compare.main()
+except Exception as e:
+    print(f"::warning::State comparison failed: {e!r}")
