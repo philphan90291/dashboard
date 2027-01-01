@@ -247,11 +247,14 @@ function change(m,r,n){const p=r.s[r.s.length-1];if(m.acs&&n>0&&n<5)return{na:"o
   return out}
 const MAXAGE=[.22,.45,.85,2.6]; // years since the latest period before a figure counts as out of date
 const periodEnd=(m,p)=>/^\d{4}$/.test(p.l)?p.t+1:/Q/.test(p.l)?p.t+.25:p.t+1/12;
+// News means a change ending September 2026 or later. The window only moves forward, and never reaches back more than 9 months.
+const NEWS_FROM=Math.max(2026+8/12,now-.75),NEWS_TEXT=MON[Math.round((NEWS_FROM%1)*12)%12]+" "+Math.floor(NEWS_FROM+.01);
 function signal(m,r){
   const p=r.s[r.s.length-1];
   if(now-periodEnd(m,p)>MAXAGE[m.freq]+(m.id==="overdose"?.5:0))return{k:"old",text:"Out of date"};
   if(m.acs)return{k:"acs",text:"No 1-year test"};
   if(m.lumpy)return{k:"lumpy",text:"Too lumpy to judge",one:change(m,r,1)};
+  if(periodEnd(m,p)<NEWS_FROM+.04)return{k:"past",text:"Older change",one:change(m,r,1)};
   const one=change(m,r,1);if(!one)return{k:"none",text:"No year-earlier figure"};
   const limit=m.mat.pts??m.mat.pct,size=Math.abs(one.c);
   if(size<limit)return{k:"steady",text:"Small change",one};
@@ -352,16 +355,16 @@ function alertsPage(){
   const group=(k)=>all.filter(x=>x.s.k===k).sort((a,b)=>(a.m.freq===3)-(b.m.freq===3)||(b.s.score||0)-(a.s.score||0));
   const alerts=group("alert"),watching=group("watch"),untested=group("untested"),old=all.filter(x=>x.s.k==="old"),count=all.length;
   const section=(title,list)=>list.length?`<h2>${title}</h2><div class="alerts">${list.map(alertCard).join("")}</div>`:"";
-  page.innerHTML=`<h1>Changes to watch</h1><p>Year-over-year changes that are both large enough to matter and unusual for that series. Monthly and quarterly figures come first, yearly ones last.</p>
+  page.innerHTML=`<h1>Changes to watch</h1><p>Year-over-year changes that are large enough to matter, unusual for that series, and end in ${NEWS_TEXT} or later.</p>
   <div class="row"><small>Watching:</small><span id="watch" class="row" style="margin:0"></span></div>
-  <p><small>${count} figures on file for these places: ${alerts.length} stand out, ${watching.length} worth watching, ${all.filter(x=>["normal","steady","chance"].includes(x.s.k)).length} within normal movement, ${untested.length} large but without enough history, ${old.length} out of date, ${all.filter(x=>x.s.k==="acs").length} survey averages that cannot be tested year to year, and ${all.filter(x=>["none","lumpy"].includes(x.s.k)).length} with no fair year-earlier comparison.</small></p>
+  <p><small>${count} figures on file for these places: ${alerts.length} stand out, ${watching.length} worth watching, ${all.filter(x=>["normal","steady","chance"].includes(x.s.k)).length} within normal movement, ${untested.length} large but without enough history, ${old.length} out of date, ${all.filter(x=>x.s.k==="acs").length} survey averages that cannot be tested year to year, ${all.filter(x=>["none","lumpy"].includes(x.s.k)).length} with no fair year-earlier comparison, and ${all.filter(x=>x.s.k==="past").length} not counted because the latest figure ends before ${NEWS_TEXT}.</small></p>
   <div id="alertchart" class="card" hidden></div>
-  ${section("Monthly, weekly and quarterly changes that stand out",alerts.filter(x=>x.m.freq<3))||"<h2>Monthly and quarterly</h2><p>Nothing stands out right now.</p>"}
+  ${section("Monthly, weekly and quarterly changes that stand out",alerts.filter(x=>x.m.freq<3))||(alerts.length?"":`<div class="card">No change ending in ${NEWS_TEXT} or later stands out.</div>`)}
   ${section("Yearly figures that stand out",alerts.filter(x=>x.m.freq===3))}
   <details><summary><b>Worth watching (${watching.length})</b></summary><div class="alerts">${watching.map(alertCard).join("")}</div></details>
   <details><summary><b>Large changes that can't be judged yet (${untested.length})</b></summary><div class="alerts">${untested.map(alertCard).join("")}</div></details>
   <details><summary><b>Out-of-date figures, not checked (${old.length})</b></summary><ul>${old.map(x=>`<li>${esc(x.n)}, ${esc(x.m.title)}: latest is ${label(x.r.s[x.r.s.length-1].l)} (${srcLink(x.r)})</li>`).join("")}</ul></details>
-  <details><summary><b>How a change is judged</b></summary><div class="card"><p>A change "stands out" when it is at least the minimum size set for that measure (for example 0.5 points of unemployment, 10% for crime rates, 25% for home permits) and bigger than 90% of the earlier 1-year changes in the same series. "Worth watching" means bigger than 75%. Changes touching 2020 to 2022 are left out of the comparison, so the pandemic does not make everything since look calm. Small counts that chance alone could produce are set aside.</p><p>These are screening rules, not proof. Check the source and ask the agency before publishing. Revisions, new methods and reporting changes can all look like real change.</p></div></details>`;
+  <details><summary><b>How a change is judged</b></summary><div class="card"><p>Only changes ending in ${NEWS_TEXT} or later are judged. A change "stands out" when it is at least the minimum size set for that measure (for example 0.5 points of unemployment, 10% for crime rates, 25% for home permits) and bigger than 90% of the earlier 1-year changes in the same series. "Worth watching" means bigger than 75%. Changes touching 2020 to 2022 are left out of the comparison, so the pandemic does not make everything since look calm. Small counts that chance alone could produce are set aside.</p><p>These are screening rules, not proof. Check the source and ask the agency before publishing. Revisions, new methods and reporting changes can all look like real change.</p></div></details>`;
   chips("watch",watch,allPlaces(),()=>{save("watch",watch);alertsPage()});
   bindCharts(page,()=>{const c=$("alertchart");c.hidden=false;return c})}
 
