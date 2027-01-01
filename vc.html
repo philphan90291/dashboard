@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Private capital raised</title>
+<style>
+:root{color-scheme:light dark;--bg:#fff;--ink:#17212b;--mute:#5d6975;--rule:#c9d0d6}
+@media(prefers-color-scheme:dark){:root{--bg:#121820;--ink:#e8edf1;--mute:#9aa7b3;--rule:#35414d}}
+body{background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif;max-width:56rem;margin:0 auto;padding:1.25rem}
+h1,h2{font-family:Georgia,serif;line-height:1.15}h1{border-bottom:4px solid var(--ink);padding-bottom:.5rem}
+h2{border-top:1px solid var(--ink);padding-top:.75rem;margin-top:2.5rem}
+label{display:inline-block;margin:0 1rem .75rem 0}select,button{font:inherit;padding:.4rem;max-width:100%}
+a{color:inherit}small{color:var(--mute)}.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+td,th{border-bottom:1px solid var(--rule);padding:.35rem .5rem;text-align:right}td:first-child,th:first-child{text-align:left}
+svg{width:100%;height:auto}svg text{fill:var(--mute);font-size:13px}polyline{fill:none;stroke-width:2}
+.tip{position:absolute;top:0;background:var(--bg);color:var(--ink);border:1px solid var(--rule);padding:.35rem .6rem;font-size:.85rem;pointer-events:none;white-space:nowrap;font-variant-numeric:tabular-nums}
+.bar{cursor:pointer}
+</style>
+<p><a href="index.html">Back to dashboard</a></p>
+<h1>Private capital raised</h1>
+<p id="sum"></p>
+<label>Area <select id="area"></select></label><label>Compare with <select id="other"></select></label><label>Industry <select id="ind"></select></label>
+<h2>Dollars reported sold</h2><div id="c"></div><h2>New filings</h2><div id="n"></div><h2>By quarter</h2><div class="scroll" id="t"></div>
+<h2>Largest Bay Area filings, <select id="q"></select></h2><div class="scroll" id="top"></div>
+<p><small>Source: <a href="https://www.sec.gov/data-research/sec-markets-data/form-d-data-sets">U.S. Securities and Exchange Commission, Form D data sets</a>. This is not a venture capital count. It covers private securities sales reported in new Form D notices, leaving out investment funds, debt-only sales and business combinations. Later amendments are not added, and some rounds are never filed, so totals run low. Figures are as filed and unverified. Area is the company's listed address. Counties are built from incorporated city names.</small></p>
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const none=()=>$("sum").textContent="No data yet. It appears after the next successful update.";
+const load=f=>fetch(f,{cache:"no-store"}).then(r=>{if(!r.ok)throw 0;return r.json()});
+const table=(head,rows)=>"<table><tr>"+head.map(h=>`<th>${h}</th>`).join("")+"</tr>"+rows.map(r=>"<tr>"+r.map(c=>`<td>${esc(c)}</td>`).join("")+"</tr>").join("")+"</table>";
+// horizontal bars; point at or tap one to read its exact figure
+function bars(el,items){
+  const max=Math.max(1,...items.map(i=>i.value));
+  el.style.position="relative";
+  el.innerHTML=`<svg viewBox="0 0 620 ${items.length*28+4}" role="img">`+items.map((it,i)=>
+    `<g class="bar" data-i="${i}"><rect x="0" y="${i*28}" width="620" height="28" fill="transparent"/><text x="0" y="${i*28+18}">${esc(it.name.slice(0,28))}</text>`+
+    `<rect x="210" y="${i*28+5}" width="${it.value/max*400}" height="18" fill="#1f78b4"/></g>`).join("")+`</svg><div class="tip" hidden></div>`;
+  const tip=el.querySelector(".tip");
+  el.querySelectorAll(".bar").forEach(g=>{
+    g.onpointerenter=g.onpointerdown=()=>{const i=+g.dataset.i;tip.innerHTML=`<b>${esc(items[i].name)}</b><br>${esc(items[i].text)}`;
+      tip.style.top=(i+1)*28*el.querySelector("svg").getBoundingClientRect().height/(items.length*28+4)+"px";tip.style.right="0";tip.hidden=false};
+    g.onpointerleave=e=>{if(e.pointerType==="mouse")tip.hidden=true};
+  });
+}
+const usd=v=>v>=1e9?"$"+(v/1e9).toFixed(2)+"B":v>=1e6?"$"+(v/1e6).toFixed(1)+"M":"$"+Math.round(v).toLocaleString("en-US");
+load("vc.json").then(d=>{
+  const qs=Object.keys(d.quarters).sort().reverse();
+  $("sum").textContent=`Quarterly, ${qs[qs.length-1]} to ${qs[0]}.`;
+  const areas=new Set(),inds=new Set();
+  qs.forEach(q=>{for(const [a,v] of Object.entries(d.quarters[q].areas)){areas.add(a);Object.keys(v).forEach(i=>inds.add(i))}});
+  const first=["Bay Area",...d.counties,"San Jose","San Francisco","Oakland","California","United States"].filter(a=>areas.has(a));
+  const order=first.concat([...areas].filter(a=>!first.includes(a)).sort());
+  $("other").add(new Option("No comparison",""));
+  order.forEach(a=>{$("area").add(new Option(a,a));$("other").add(new Option(a,a))});
+  ["All industries",...[...inds].filter(i=>i!=="All industries").sort()].forEach(i=>$("ind").add(new Option(i,i)));
+  qs.forEach(q=>$("q").add(new Option(q,q)));
+  const draw=()=>{
+    const names=[$("area").value,$("other").value].filter(Boolean),get=(q,a)=>(d.quarters[q].areas[a]||{})[$("ind").value]||[0,0];
+    const a=names[0];
+    bars($("c"),qs.map(q=>({name:q,value:get(q,a)[1],text:names.map(n=>`${n}: ${usd(get(q,n)[1])}`).join("; ")})));
+    bars($("n"),qs.map(q=>({name:q,value:get(q,a)[0],text:names.map(n=>`${n}: ${get(q,n)[0]} filings`).join("; ")})));
+    $("t").innerHTML=table(["Quarter",...names.flatMap(n=>[n+" dollars",n+" filings"])],qs.map(q=>[q,...names.flatMap(n=>[usd(get(q,n)[1]),get(q,n)[0]])]));
+  };
+  const top=()=>$("top").innerHTML=table(["Company","City","Reported sold","Industry"],d.quarters[$("q").value].top.map(x=>[x[0],x[1],usd(x[2]),x[3]]));
+  $("area").onchange=$("other").onchange=$("ind").onchange=draw;$("q").onchange=top;draw();top();
+}).catch(none);
+</script>
+</html>

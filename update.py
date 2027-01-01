@@ -197,3 +197,8 @@ try:  # local campaign committees in Oakland and San Francisco
     import citymoney; citymoney.main()
 except Exception as e:
     print(f"::warning::City campaign money failed: {e!r}")
+
+try:  # private capital raised, from SEC Form D
+    import vc; vc.main()
+except Exception as e:
+    print(f"::warning::Private capital failed: {e!r}")
