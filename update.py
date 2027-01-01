@@ -207,3 +207,8 @@ try:  # city and county employee pay from the State Controller
     import pay; pay.main()
 except Exception as e:
     print(f"::warning::Pay failed: {e!r}")
+
+try:  # traffic, test scores, overdoses, CalFresh, water, BART, airports, county output
+    import civic; civic.main()
+except Exception as e:
+    print(f"::warning::Civic sources failed: {e!r}")
