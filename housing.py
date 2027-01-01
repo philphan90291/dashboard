@@ -107,6 +107,19 @@ def cities():
         break
     return out
 
+def city_monthly():
+    """Homes permitted by California city in each of the last 60 months."""
+    today = date.today()
+    months = {}
+    for back in range(60, 0, -1):
+        y, m = divmod(today.year * 12 + today.month - 1 - back, 12)
+        got = city_file(f"we{y % 100:02d}{m + 1:02d}c.txt")
+        if got: months[f"{y}-{m + 1:02d}"] = {n: sum(v) for n, v in got.items()}
+    if not months: raise RuntimeError("Census monthly place files not found")
+    labels = sorted(months)
+    names = sorted({n for v in months.values() for n in v})
+    return {"labels": labels, "series": {n: [months[k].get(n) for k in labels] for n in names}}
+
 def rates():
     found = {}
     for r in csv.DictReader(fetch(RATES).splitlines()):
@@ -120,7 +133,7 @@ def main():
     try: old = json.load(open("housing.json"))
     except (OSError, ValueError): old = {}
     new = dict(old)  # a source that fails keeps its last good figures
-    for part in (prices, permits, cities, rates):
+    for part in (prices, permits, cities, city_monthly, rates):
         try: new[part.__name__] = part()
         except Exception as e: print(f"::warning::Housing {part.__name__} failed: {e!r}")
     if new != old:

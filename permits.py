@@ -61,7 +61,7 @@ def summarize(saved, since, today):
     for issued, units, value, sqft, expired, *_ in saved.values():
         if expired: continue
         t = months.setdefault(issued[:7], [0, 0, 0, 0])
-        for i, v in enumerate((1, units, value, sqft)): t[i] += v
+        for i, v in enumerate((1, units, value, sqft)): t[i] += max(v, 0)  # a negative unit count is a data-entry correction, not homes
     labels = sorted(m for m in months if m <= today[:7])
     cutoff = (datetime.fromisoformat(today) - timedelta(days=365)).strftime("%Y-%m-%d")
     big = sorted((r for r in saved.values() if len(r) > 5 and not r[4] and r[0] >= cutoff), key=lambda r: -r[2])[:30]

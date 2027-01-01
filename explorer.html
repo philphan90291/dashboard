@@ -104,7 +104,9 @@ add("unemp",1,"Jobs","Unemployment rate","%","jobs",(n,f)=>local(n,x=>job(f,x,"r
 add("employed",1,"Jobs","Employed residents","n","jobs",(n,f)=>local(n,x=>job(f,x,"employed"),true,false),{page:"jobs.html"});
 for(const [id,key,title] of [["payroll","Total Nonfarm","Payroll jobs"],["info","Information","Information industry jobs"],["prof","Professional, Scientific, and Technical Services","Professional and technical jobs"],["constr","Construction","Construction jobs"],["leisure","Leisure and Hospitality","Leisure and hospitality jobs"]])
   add(id,1,"Jobs",title,"n","ces",(n,f)=>{const a=n==="California"?n:AREA[countyOf(n)];return a&&f.areas[a]?{s:zip(f.months,f.areas[a][key]),geo:a}:null},{page:"jobs.html",note:"Metro-area figures; the state no longer has current county ones in this file."});
-add("units",1,"Housing","Housing units permitted","n","housing",(n,f)=>local(n,x=>zip(f.permits.monthly.labels,f.permits.monthly.series[x]),false),{count:1,page:"housing.html"});
+const last12=a=>a&&a.map((_,i)=>{const w=a.slice(i-11,i+1);return i<11||w.some(v=>v==null)?null:w.reduce((x,y)=>x+y,0)});
+add("cityunits12",1,"Housing","Homes permitted in the city, past 12 months","n","housing",(n,f)=>local(n,x=>f.city_monthly&&f.city_monthly.series[x]&&zip(f.city_monthly.labels,last12(f.city_monthly.series[x])),true,false),{count:1,page:"housing.html",note:"U.S. Census Building Permits Survey. Each point adds up the 12 months ending then."});
+add("units",1,"Housing","Homes permitted countywide, by month","n","housing",(n,f)=>local(n,x=>zip(f.permits.monthly.labels,f.permits.monthly.series[x]),false),{count:1,page:"housing.html"});
 add("bart",1,"Transportation","BART average weekday entries","n","bart",(n,f)=>{const st=STATIONS[n];if(!st)return null;
   const rows=st.map(s=>f.places[s]&&f.places[s][0]).filter(Boolean);if(rows.length!==st.length)return null;
   return{s:zip(f.labels,f.labels.map((l,i)=>rows.some(r=>r[i]==null)?null:rows.reduce((a,r)=>a+r[i],0))),geo:n}},{page:"bart.html"});
