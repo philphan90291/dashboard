@@ -1,0 +1,13 @@
+{
+ "months_read": 0,
+ "problems": [
+  "we2201c.txt: RuntimeError('No California places in we2201c.txt')",
+  "we2202c.txt: RuntimeError('No California places in we2202c.txt')",
+  "we2203c.txt: RuntimeError('No California places in we2203c.txt')",
+  "we2204c.txt: RuntimeError('No California places in we2204c.txt')",
+  "we2205c.txt: RuntimeError('No California places in we2205c.txt')",
+  "we2206c.txt: RuntimeError('No California places in we2206c.txt')",
+  "we2207c.txt: RuntimeError('No California places in we2207c.txt')",
+  "we2208c.txt: RuntimeError('No California places in we2208c.txt')"
+ ]
+}
