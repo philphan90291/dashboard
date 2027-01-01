@@ -182,3 +182,8 @@ try:  # population, deaths, businesses, home price index, crimes solved
     import more; more.main()
 except Exception as e:
     print(f"::warning::More sources failed: {e!r}")
+
+try:  # demographics and air quality
+    import extra; extra.main()
+except Exception as e:
+    print(f"::warning::Extra sources failed: {e!r}")
