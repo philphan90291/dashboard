@@ -4,51 +4,75 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Bay Area explorer</title>
 <style>
-:root{color-scheme:light dark;--bg:#fff;--card:#fff;--ink:#17212b;--mute:#5d6975;--rule:#d3d9de;--c0:#0b6fa4;--c1:#d1580f;--c2:#2e8b57;--c3:#8e44ad;--c4:#9a7500}
-@media(prefers-color-scheme:dark){:root{--bg:#10161d;--card:#161e27;--ink:#e8edf1;--mute:#9aa7b3;--rule:#2e3a46;--c0:#4db3e6;--c1:#ff8c42;--c2:#5cc98b;--c3:#c58be0;--c4:#d9b440}}
-body{background:var(--bg);color:var(--ink);font:15px/1.4 system-ui,sans-serif;max-width:76rem;margin:0 auto;padding:1rem}
-h1,h2,h3{font-family:Georgia,serif;line-height:1.15;margin:0}h1{border-bottom:4px solid var(--ink);padding-bottom:.4rem}
-h2{border-top:1px solid var(--ink);padding-top:.6rem;margin:2rem 0 .8rem}h3{font-size:1rem}
+:root{color-scheme:light dark;--bg:#f3f5f8;--card:#fff;--ink:#191919;--mute:#5f6670;--rule:#e1e5ea;--side:#14263d;--sideink:#c9d6e8;--c0:#257de0;--c1:#f47230;--c2:#00b894;--c3:#f2a600;--c4:#ee7fac}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1012;--card:#191919;--ink:#efefef;--mute:#a4a4a4;--rule:#323232;--side:#101b2c;--c0:#338ced;--c1:#e76624;--c2:#00a888;--c3:#d28e05;--c4:#e24d8b}}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 system-ui,sans-serif}
+.app{display:grid;grid-template-columns:12.5rem minmax(0,1fr);min-height:100vh}
+nav{background:var(--side);color:var(--sideink);padding:1rem .6rem}
+nav .in{position:sticky;top:1rem}nav strong{display:block;color:#fff;font-size:1.15rem;margin:0 .5rem 1rem}
+nav button,nav a{display:block;width:100%;text-align:left;background:none;border:0;border-radius:6px;color:inherit;padding:.45rem .6rem;text-decoration:none;font:inherit;cursor:pointer}
+nav button[aria-current=true]{background:#ffffff22;color:#fff;font-weight:600}
+main{padding:1rem 1.2rem 3rem;max-width:84rem;width:100%}
+h1{font-size:1.5rem;margin:0}h2{font-size:1.1rem;margin:1.6rem 0 .6rem}h3{font-size:.95rem;margin:0 0 .3rem;line-height:1.25}
 a{color:inherit}small{color:var(--mute)}
-button,select,input{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--rule);border-radius:4px;padding:.3rem .55rem;max-width:100%}
-button{cursor:pointer}button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.row{display:flex;flex-wrap:wrap;gap:.4rem;align-items:center;margin:.6rem 0}
-#bar{position:sticky;top:0;background:var(--bg);z-index:5;border-bottom:1px solid var(--rule);padding:.2rem 0}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(21rem,100%),1fr));gap:.8rem}
-.card{background:var(--card);border:1px solid var(--rule);border-radius:6px;padding:.7rem;min-width:0;position:relative}
-.big{font-size:1.6rem;font-variant-numeric:tabular-nums}
+button,select,input{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--rule);border-radius:6px;padding:.3rem .6rem;max-width:100%}
+button{cursor:pointer}#focus button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.row{display:flex;flex-wrap:wrap;gap:.4rem;align-items:center;margin:.5rem 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(22rem,100%),1fr));gap:.9rem}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(13.5rem,45%),1fr));gap:.7rem}
+.card,.tile{background:var(--card);border:1px solid var(--rule);border-radius:10px;padding:.85rem;min-width:0;position:relative;box-shadow:0 1px 3px #0000000d}
+.tile{text-align:left;display:block;width:100%;border-top:3px solid var(--c0)}.tile b{display:block;font-size:1.55rem;font-variant-numeric:tabular-nums}
+.tile span{display:block;font-size:.82rem}.tile .d{font-weight:600}.tile svg{height:34px;margin:.3rem 0}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(24rem,100%),1fr));gap:.9rem;margin-top:.9rem}
+.big{font-size:1.7rem;font-weight:700;font-variant-numeric:tabular-nums}
 .key span{display:inline-block;margin-right:.8rem;font-size:.85rem}.key i{display:inline-block;width:.7rem;height:.7rem;margin-right:.25rem;border-radius:2px}
-svg{width:100%;height:auto;display:block}svg text{fill:var(--mute);font-size:12px}polyline{fill:none;stroke-width:2}
-.plot{position:relative}.tip{position:absolute;top:0;background:var(--bg);border:1px solid var(--rule);border-radius:4px;padding:.25rem .5rem;font-size:.82rem;pointer-events:none;white-space:nowrap;z-index:2}
+svg{width:100%;height:auto;display:block}svg text{fill:var(--mute);font-size:12px}polyline{fill:none;stroke-width:2;stroke-linejoin:round}
+.plot{position:relative}.tip{position:absolute;top:0;background:var(--card);border:1px solid var(--rule);border-radius:6px;padding:.25rem .5rem;font-size:.82rem;pointer-events:none;white-space:nowrap;z-index:2;box-shadow:0 2px 8px #0003}
 table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}td,th{border-bottom:1px solid var(--rule);padding:.25rem .5rem;text-align:right}td:first-child,th:first-child{text-align:left}
-#moves li{margin:.25rem 0}#moves a{cursor:pointer;text-decoration:underline}
-dialog{width:min(60rem,94vw);background:var(--bg);color:var(--ink);border:1px solid var(--rule);border-radius:8px}
-.rank{display:grid;grid-template-columns:11rem 1fr 6rem;gap:.5rem;align-items:center}.rank div{height:.8rem;background:var(--c0);border-radius:2px}.rank.me div{background:var(--c1)}.rank.me{font-weight:700}
-@media(max-width:30rem){.rank{grid-template-columns:8rem 1fr 5rem}#bar{position:static}}
+.scroll{overflow-x:auto}.heat{font-size:.85rem;min-width:40rem}.heat td{border:2px solid var(--card);text-align:center;white-space:nowrap}.heat th{text-align:center;vertical-align:bottom;font-weight:600}
+.heat td:first-child,.heat th:first-child{text-align:left;position:sticky;left:0;background:var(--card)}.heat a{cursor:pointer;text-decoration:underline}
+.bars{display:grid;grid-template-columns:minmax(7rem,14rem) 1fr 4.5rem;gap:.35rem .6rem;align-items:center;font-size:.85rem}
+.bars i{display:block;height:.75rem;border-radius:0 4px 4px 0;background:var(--c0)}.bars .div{position:relative;height:.75rem;border-left:0}
+.bars .div:before{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;border-left:1px solid var(--mute)}.bars .div i{position:absolute;top:0}
+.donut{display:flex;flex-wrap:wrap;gap:1rem;align-items:center}.donut svg{width:11rem;flex:none}
+#moves{padding-left:1.1rem;margin:0}#moves li{margin:.25rem 0}#moves a{cursor:pointer;text-decoration:underline}
+dialog{width:min(60rem,94vw);background:var(--card);color:var(--ink);border:1px solid var(--rule);border-radius:10px}
+.rank{display:grid;grid-template-columns:11rem 1fr 6rem;gap:.5rem;align-items:center;margin:.15rem 0}.rank div{height:.8rem;background:var(--c0);border-radius:0 4px 4px 0}.rank.me div{background:var(--c1)}.rank.me{font-weight:700}
+@media(max-width:48rem){.app{display:block}nav{padding:.5rem}nav .in{position:static;display:flex;flex-wrap:wrap;gap:.2rem}nav strong{width:100%;margin:0 .5rem .3rem}nav button,nav a{width:auto;padding:.25rem .5rem}main{padding:.8rem}.rank{grid-template-columns:8rem 1fr 5rem}}
 </style>
-<h1>Bay Area explorer</h1>
-<p><small>Pick a place, add others to compare, and click any chart to enlarge it or download its figures. <a href="index.html">All single-topic pages</a></small></p>
+<div class="app">
+<nav><div class="in"><strong>Bay Area data</strong><div id="tabs" style="display:contents"></div><a href="index.html">Single-topic pages</a></div></nav>
+<main>
+<h1 id="heading">Bay Area explorer</h1>
 <div class="row" id="focus"></div>
 <div class="row"><input id="find" list="places" placeholder="Any California city or county"><datalist id="places"></datalist>
 <button id="add">Add to comparison</button><button id="only">Show on its own</button></div>
-<div id="bar">
- <div class="row" id="chosen"></div>
- <div class="row">
-  <select id="view" aria-label="View"><option value="level">Actual figures</option><option value="yoy">Change from a year earlier</option><option value="index">Indexed (start = 100)</option></select>
-  <select id="range" aria-label="Period"><option value="2">Last 2 years</option><option value="5" selected>Last 5 years</option><option value="99">All years</option></select>
-  <label><input type="checkbox" id="smooth"> Smooth monthly swings</label>
-  <label><input type="checkbox" id="capita" checked> Counts per 100,000 residents</label>
-  <select id="topic" aria-label="Topic"></select>
- </div>
+<div class="row" id="chosen"></div>
+<div class="row">
+ <select id="view" aria-label="View"><option value="level">Actual figures</option><option value="yoy">Change from a year earlier</option><option value="index">Indexed (start = 100)</option></select>
+ <select id="range" aria-label="Period"><option value="2">Last 2 years</option><option value="5" selected>Last 5 years</option><option value="99">All years</option></select>
+ <label><input type="checkbox" id="smooth"> Smooth monthly swings</label>
+ <label><input type="checkbox" id="capita" checked> Counts per 100,000 residents</label>
 </div>
 <p id="status">Loading figures…</p>
-<h2>What's moving</h2><p><small>The latest figure against a year earlier, ordered by how unusual the change is for that series. A lead to check, not a finding.</small></p><ul id="moves"></ul>
+<section id="overview">
+ <div class="tiles" id="tiles"></div>
+ <div class="card" style="margin-top:.9rem"><div class="row" style="margin-top:0"><strong>Trend</strong><select id="herom" aria-label="Measure for the large chart"></select></div><div id="herokey"></div><div class="plot" id="hero"></div><small id="heronote"></small></div>
+ <h2>Scorecard: change from a year earlier</h2>
+ <div class="card"><small>Orange is up and blue is down. Color shows direction, not whether it is good. Darker means larger compared with others in the same row. Click a measure to chart it, or a place to put it in focus.</small><div class="scroll" id="heat"></div><small>° county or metro figure, because there is no city one.</small></div>
+ <div class="two" id="breaks"></div>
+ <h2>What's moving</h2><div class="card"><p style="margin-top:0"><small>Changes ordered by how unusual they are for that series. A lead to check, not a finding.</small></p><ul id="moves"></ul></div>
+</section>
 <div id="groups"></div>
+<section id="compare">
 <h2>Rank Bay Area cities</h2>
-<div class="row"><select id="rankm"></select><select id="rankv"><option value="level">Latest figure</option><option value="yoy">Change from a year earlier</option></select></div><div id="rank"></div>
+<div class="card"><div class="row" style="margin-top:0"><select id="rankm"></select><select id="rankv"><option value="level">Latest figure</option><option value="yoy">Change from a year earlier</option></select></div><div id="rank"></div></div>
 <h2>Look for relationships</h2>
 <p><small>Each dot is a Bay Area city. Two things moving together does not show that one causes the other.</small></p>
 <div class="row">Across <select id="sx"></select> up <select id="sy"></select></div><div class="card"><div class="plot" id="scatter"></div></div>
+</section>
+</main></div>
 <dialog id="dlg"><div class="row" style="justify-content:space-between"><h3 id="dt"></h3><button id="close">Close</button></div><div id="db"></div></dialog>
 <script>
 const $=id=>document.getElementById(id);
@@ -169,13 +193,17 @@ function prepared(m){ // one line per chosen place; places that share a figure s
 const name=l=>l.names.length===1&&l.names[0]===l.geo?l.geo:l.geo+" ("+(l.names.includes(l.geo)?"":"for ")+l.names.join(", ")+")";
 const keys=lines=>'<div class="key">'+lines.map(l=>`<span><i style="background:${l.color}"></i>${esc(name(l))}</span>`).join("")+"</div>";
 
-function draw(el,lines,f,W,H){
+function draw(el,lines,f,W,H,bars){
+  bars=bars&&lines.length===1&&lines[0].s.length>1&&lines[0].s.length<=72&&$("view").value==="level";
   const all=lines.flatMap(l=>l.s);if(!all.length){el.textContent="Not enough history for this view.";return}
-  let lo=Math.min(...all.map(p=>p.v)),hi=Math.max(...all.map(p=>p.v));const pad=(hi-lo)*.08||Math.abs(hi)*.1||1;hi+=pad;lo=lo>=0?Math.max(0,lo-pad):lo-pad;
-  const t0=Math.min(...all.map(p=>p.t)),t1=Math.max(...all.map(p=>p.t)),X=t=>46+(t1===t0?.5:(t-t0)/(t1-t0))*(W-56),Y=v=>8+(hi-v)/(hi-lo)*(H-30);
+  let lo=Math.min(...all.map(p=>p.v)),hi=Math.max(...all.map(p=>p.v));const pad=(hi-lo)*.08||Math.abs(hi)*.1||1;hi+=pad;lo=bars?Math.min(0,lo):lo>=0?Math.max(0,lo-pad):lo-pad;
+  const t0=Math.min(...all.map(p=>p.t)),t1=Math.max(...all.map(p=>p.t)),inset=bars?(W-56)/lines[0].s.length/2:0,X=t=>46+inset+(t1===t0?.5:(t-t0)/(t1-t0))*(W-56-2*inset),Y=v=>8+(hi-v)/(hi-lo)*(H-30);
   let g="";for(let i=0;i<4;i++){const v=lo+(hi-lo)*i/3;g+=`<line x1="46" x2="${W-10}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--rule)"/><text x="42" y="${Y(v)+4}" text-anchor="end">${f(v)}</text>`}
   const step=Math.max(1,Math.ceil((t1-t0)/(W/80)));for(let y=Math.ceil(t0);y<=t1;y+=step)g+=`<text x="${X(y)}" y="${H-6}" text-anchor="middle">${y}</text>`;
-  g+=lines.map(l=>`<polyline stroke="${l.color}" points="${l.s.map(p=>X(p.t).toFixed(1)+","+Y(p.v).toFixed(1)).join(" ")}"/>`+(l.s.length<3?l.s.map(p=>`<circle cx="${X(p.t)}" cy="${Y(p.v)}" r="3" fill="${l.color}"/>`).join(""):"")).join("");
+  if(bars){const w=Math.max(2,Math.min(28,(W-56)/lines[0].s.length-2));
+    g+=lines[0].s.map(p=>`<rect x="${(X(p.t)-w/2).toFixed(1)}" y="${Math.min(Y(p.v),Y(0)).toFixed(1)}" width="${w.toFixed(1)}" height="${Math.abs(Y(0)-Y(p.v)).toFixed(1)}" rx="${Math.min(3,w/2)}" fill="${lines[0].color}"/>`).join("")}
+  else{if(lines.length===1&&lines[0].s.length>2){const q=lines[0].s;g+=`<path d="M${q.map(p=>X(p.t).toFixed(1)+","+Y(p.v).toFixed(1)).join("L")}L${X(q[q.length-1].t)},${H-22}L${X(q[0].t)},${H-22}Z" fill="${lines[0].color}" fill-opacity=".1"/>`}
+    g+=lines.map(l=>`<polyline stroke="${l.color}" points="${l.s.map(p=>X(p.t).toFixed(1)+","+Y(p.v).toFixed(1)).join(" ")}"/>`+(l.s.length<3?l.s.map(p=>`<circle cx="${X(p.t)}" cy="${Y(p.v)}" r="4" fill="${l.color}"/>`).join(""):"")).join("")}
   el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img">${g}<line class="x" y1="8" y2="${H-22}" stroke="var(--mute)" visibility="hidden"/></svg><div class="tip" hidden></div>`;
   const svg=el.firstChild,tip=el.lastChild,x=svg.querySelector(".x"),times=[...new Set(all.map(p=>p.t))];
   const move=e=>{const b=svg.getBoundingClientRect(),cx=(e.touches?e.touches[0].clientX:e.clientX)-b.left,at=cx/b.width*W;
@@ -195,7 +223,7 @@ function card(m){
   const h=headline(m),f=fmt(m.unit,viewFor(m));
   el.innerHTML=`<h3>${esc(title(m))}</h3>`+(h?`<div><span class="big">${fmt(m.unit,"level")(h.p.v)}</span> <small>${esc(h.r.geo)}, ${label(h.p.l)}${h.c==null?"":" · "+fmt(m.unit,"yoy")(h.c)+" from a year earlier"}</small></div>`:`<small>No figure for ${esc(state.sel[0])}.</small>`)
     +keys(lines)+(m.flag?`<div><small><b>${m.flag}</b></small></div>`:"")+`<div class="plot"></div>`+(m.note?`<small>${m.note}</small><br>`:"")+`<button>Enlarge</button> <small><a href="${m.page}">Source and detail</a></small>`;
-  draw(el.querySelector(".plot"),lines,f,420,200);
+  draw(el.querySelector(".plot"),lines,f,420,200,!!m.count);
   el.querySelector("button").onclick=()=>open_(m);
   return el}
 
@@ -206,7 +234,7 @@ function open_(m){
   $("db").innerHTML=keys(lines)+'<div class="plot"></div><button id="csv">Download these figures (CSV)</button><table><tr><th>Date</th>'+lines.map(l=>`<th>${esc(l.geo)}</th>`).join("")+"</tr>"+
     dates.map(([t,d])=>`<tr><td>${label(d)}</td>`+lines.map(l=>{const v=at(l,t);return`<td>${v==null?"":f(v)}</td>`}).join("")+"</tr>").join("")+"</table>";
   $("dlg").showModal?$("dlg").showModal():$("dlg").setAttribute("open","");
-  draw($("db").querySelector(".plot"),lines,f,860,380);
+  draw($("db").querySelector(".plot"),lines,f,860,380,!!m.count);
   $("csv").onclick=()=>{const q=s=>'"'+String(s).replace(/"/g,'""')+'"';
     const text=[["Date",...lines.map(l=>l.geo)].map(q).join(",")].concat(dates.map(([t,d])=>[q(d),...lines.map(l=>at(l,t)??"")].join(","))).join("\n");
     const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([text],{type:"text/csv"}));a.download=m.id+".csv";a.click()}}
@@ -223,7 +251,52 @@ function moves(){
     found.push({m,h,cc,z:Math.abs(h.c-mean)/sd})}
   found.sort((a,b)=>b.z-a.z);
   $("moves").innerHTML=found.slice(0,8).map(x=>`<li><a data-id="${x.m.id}">${esc(title(x.m))}</a>, ${esc(x.h.r.geo)}: <b>${fmt(x.m.unit,"yoy")(x.h.c)}</b> (${label(x.h.p.l)})${x.cc==null?"":", California "+fmt(x.m.unit,"yoy")(x.cc)}${x.z>2?". <b>Unusual for this series.</b>":""}</li>`).join("")||"<li>Not enough history for this place.</li>";
-  $("moves").querySelectorAll("a").forEach(a=>a.onclick=()=>{const c=$("c-"+a.dataset.id);if(c){const d=c.closest("details");if(d)d.open=true;c.scrollIntoView({behavior:"smooth",block:"center"})}})}
+  $("moves").querySelectorAll("a").forEach(x=>x.onclick=()=>pick(x.dataset.id))}
+
+// ---- overview
+const TILES=["unemp","cityunits12","hpi","wage","violent","property","employed","calls","rent","poverty","pop"];
+let heroId="unemp";
+function pick(id){heroId=id;$("herom").value=id;hero();$("hero").closest(".card").scrollIntoView({behavior:"smooth"})}
+function spark(q){if(q.length<2)return"";const v=q.map(p=>p.v),lo=Math.min(...v),hi=Math.max(...v),t0=q[0].t,t1=q[q.length-1].t;
+  return`<svg viewBox="0 0 120 34" preserveAspectRatio="none" aria-hidden="true"><polyline stroke="var(--c0)" vector-effect="non-scaling-stroke" points="${q.map(p=>(120*(p.t-t0)/(t1-t0||1)).toFixed(1)+","+(31-28*(p.v-lo)/(hi-lo||1)).toFixed(1)).join(" ")}"/></svg>`}
+function tiles(){
+  const found=TILES.map(id=>{const m=M.find(x=>x.id===id),h=m&&headline(m);return h&&{m,h}}).filter(Boolean).slice(0,8);
+  $("tiles").innerHTML=found.map(({m,h})=>`<button class="tile" data-id="${m.id}"><span>${esc(title(m))}</span><b>${fmt(m.unit,"level")(h.p.v)}</b><span class="d">${h.c==null?"&nbsp;":(h.c>0?"▲ ":h.c<0?"▼ ":"")+fmt(m.unit,"yoy")(h.c)+" in a year"}</span>${spark(h.r.s.filter(p=>p.t>=h.p.t-5))}<span><small>${esc(h.r.geo)}, ${label(h.p.l)}</small></span></button>`).join("");
+  $("tiles").querySelectorAll("button").forEach(b=>b.onclick=()=>pick(b.dataset.id))}
+function hero(){
+  const list=M.filter(m=>prepared(m).length);if(!list.some(m=>m.id===heroId))heroId=(list[0]||{}).id;
+  options($("herom"),list,heroId);$("herom").value=heroId;
+  const m=M.find(x=>x.id===heroId);if(!m){$("hero").textContent="No figures for these places.";return}
+  const lines=prepared(m);$("herokey").innerHTML=keys(lines);draw($("hero"),lines,fmt(m.unit,viewFor(m)),Math.max(340,Math.min(1100,$("hero").clientWidth||900)),300,!!m.count);
+  $("heronote").innerHTML=(m.note?esc(m.note)+" ":"")+`<a href="${m.page}">Source and detail</a>`}
+function heat(){
+  const cols=[...new Set([...state.sel,...FOCUS,"California"])].filter(n=>n!=="United States");
+  const rows=M.filter(m=>!m.same).map(m=>{const cells=cols.map(n=>{const r=series(m,n,$("capita").checked);if(!r)return null;const p=r.s[r.s.length-1],q=back(r.s,p),v=q?change(m,p,q):null;
+      return v==null||!isFinite(v)||p.t<new Date().getFullYear()-(m.freq===3?3:1.5)?null:{v,geo:r.geo,when:label(p.l),now:p.v,own:r.geo===n||r.geo===AIRPORT[n]}});return{m,cells}}).filter(r=>new Set(r.cells.filter(Boolean).map(c=>c.geo)).size>1);
+  $("heat").innerHTML='<table class="heat"><tr><th>Measure</th>'+cols.map(n=>`<th><a data-place="${esc(n)}">${esc(n.replace(" County"," Co."))}</a></th>`).join("")+"</tr>"+rows.map(({m,cells})=>{
+    const max=Math.max(...cells.filter(Boolean).map(c=>Math.abs(c.v)))||1;
+    return`<tr><td><a data-id="${m.id}">${esc(m.title)}</a></td>`+cells.map(c=>{if(!c)return"<td></td>";const k=Math.round(55*Math.abs(c.v)/max);
+      return`<td style="background:color-mix(in srgb,var(${c.v>0?"--c1":"--c0"}) ${k}%,var(--card))" title="${esc(c.geo)}, ${c.when}: ${fmt(m.unit,"level")(c.now)}">${fmt(m.unit,"yoy")(c.v)}${c.own?"":"°"}</td>`}).join("")+"</tr>"}).join("")+"</table>";
+  $("heat").querySelectorAll("a[data-id]").forEach(a=>a.onclick=()=>pick(a.dataset.id));
+  $("heat").querySelectorAll("a[data-place]").forEach(a=>a.onclick=()=>{const n=a.dataset.place;state.sel=[n,...state.sel.filter(x=>x!==n)].slice(0,5);render()})}
+const box=(t,inner,note)=>`<div class="card"><h3>${esc(t)}</h3>${inner}<small>${note}</small></div>`;
+const barList=rows=>{const max=Math.max(...rows.map(r=>r[1]))||1;return'<div class="bars">'+rows.map(r=>`<span>${esc(r[0])}</span><span><i style="width:${(100*r[1]/max).toFixed(1)}%"></i></span><span>${short(r[1])}</span>`).join("")+"</div>"};
+const SECTORS=["Construction","Manufacturing","Wholesale Trade","Retail Trade","Transportation, Warehousing, and Utilities","Information","Financial Activities","Professional and Business Services","Private Education and Health Services","Leisure and Hospitality","Other Services","Government"];
+function breaks(){
+  const n=state.sel[0],out=[];
+  const area=AREA[countyOf(n)]||(n==="California"?n:null),ces=D.ces&&area&&D.ces.areas[area];
+  if(ces){const i=D.ces.months.length-1,rows=SECTORS.map(k=>{const v=ces[k];return v&&v[i]!=null&&v[i-12]?[k,100*(v[i]/v[i-12]-1),v[i]-v[i-12]]:null}).filter(Boolean).sort((a,b)=>b[1]-a[1]);
+    const max=Math.max(...rows.map(r=>Math.abs(r[1])))||1;
+    out.push(box("Which industries gained or lost jobs",'<div class="bars">'+rows.map(([k,v,d])=>`<span>${esc(k)}</span><span class="div" title="${d>0?"+":""}${d.toLocaleString("en-US")} jobs"><i style="width:${(48*Math.abs(v)/max).toFixed(1)}%;background:var(${v>0?"--c1":"--c0"});${v>0?"left:50%":"right:50%;border-radius:4px 0 0 4px"}"></i></span><span>${v>0?"+":""}${v.toFixed(1)}%</span>`).join("")+"</div>",`${esc(area)}, ${label(D.ces.months[i])} against a year earlier. Hover a bar for the number of jobs.`))}
+  const c=D.calls;
+  if(n==="San Jose"&&c){const end=c.labels.findIndex(l=>l>=c.changed.slice(0,7)),stop=end<0?c.labels.length:end,from=Math.max(0,stop-12);
+    const rows=Object.entries(c.offenses).filter(([k])=>k!=="All calls"&&!/unhoused/i.test(k)&&!/^all other/i.test(k)).map(([k,v])=>[k,v.slice(from,stop).reduce((a,x)=>a+(x||0),0)]).sort((a,b)=>b[1]-a[1]).slice(0,8);
+    out.push(box("What San Jose residents call police about",barList(rows),`Calls for service, ${label(c.labels[from])} to ${label(c.labels[stop-1])}. Calls are not confirmed crimes.`))}
+  const h=D.housing&&D.housing.cities;
+  if(h&&isCity(n)&&h.series[n]){const total=h.series[n][h.labels.length-1],one=h.single&&h.single[n];
+    if(total&&one!=null){const share=one/total,R=2*Math.PI*40,arc=(len,off,col)=>`<circle cx="50" cy="50" r="40" fill="none" stroke="var(${col})" stroke-width="16" stroke-dasharray="${Math.max(0,len-1.5)} ${R}" stroke-dashoffset="${-off}" transform="rotate(-90 50 50)"/>`;
+      out.push(box(`What ${n} is permitting`,`<div class="donut"><svg viewBox="0 0 100 100" role="img" aria-label="Single-family ${Math.round(share*100)} percent">${arc(share*R,0,"--c0")}${arc((1-share)*R,share*R,"--c1")}<text x="50" y="55" text-anchor="middle" style="font-size:15px">${short(total)}</text></svg><div class="key"><span><i style="background:var(--c0)"></i>Single-family: ${one.toLocaleString("en-US")} (${Math.round(share*100)}%)</span><br><span><i style="background:var(--c1)"></i>Apartments and other multi-unit: ${(total-one).toLocaleString("en-US")} (${Math.round(100-share*100)}%)</span></div></div>`,`Homes permitted in ${h.labels[h.labels.length-1]}. U.S. Census Building Permits Survey.`))}}
+  $("breaks").innerHTML=out.join("")}
 
 // ---- ranking and scatter across Bay Area cities
 const bayCities=()=>Object.keys(PLACES).filter(n=>isCity(n)&&BAY.includes(countyOf(n))&&(!D.pop||D.pop.places[n]));
@@ -251,6 +324,10 @@ function scatter(){
     tip.innerHTML=`<b>${esc(p.n)}</b><br>${fmt(a.unit,"level")(p.x)} across<br>${fmt(b.unit,"level")(p.y)} up`;tip.hidden=false;tip.style.left=Math.max(0,Math.min(box.width-150,d.left-box.left+12))+"px";tip.style.top=d.top-box.top+"px"})}
 
 // ---- page
+let tab="Overview";
+function tabs(){const names=["Overview",...new Set(M.map(m=>m.topic))].concat("All charts","Compare cities");
+  $("tabs").innerHTML=names.map(t=>`<button aria-current="${t===tab}">${t}</button>`).join("");
+  $("tabs").querySelectorAll("button").forEach(b=>b.onclick=()=>{tab=b.textContent;render()})}
 function chips(){
   $("focus").innerHTML="<small>Key places:</small>"+FOCUS.map(n=>`<button data-n="${n}" aria-pressed="${state.sel.includes(n)}">${n}</button>`).join("");
   $("focus").querySelectorAll("button").forEach(b=>b.onclick=()=>toggle(b.dataset.n));
@@ -265,20 +342,23 @@ $("only").onclick=()=>{const n=typed();if(n){state.sel=[n];$("find").value="";re
 function render(){
   history.replaceState(null,"","#"+encodeURIComponent(JSON.stringify(state)));
   chips();
-  const topic=$("topic").value,groups=$("groups"),wasOpen=groups.querySelector("details")?.open;groups.innerHTML="";
-  ["Updated daily or weekly","Updated monthly","Updated quarterly","Updated yearly"].forEach((g,freq)=>{
-    const cards=M.filter(m=>m.freq===freq&&(!topic||m.topic===topic)).map(card).filter(Boolean);if(!cards.length)return;
+  tabs();
+  $("heading").textContent=tab==="Overview"?state.sel[0]+" at a glance":tab;
+  $("overview").hidden=tab!=="Overview";$("compare").hidden=tab!=="Compare cities";
+  const groups=$("groups");groups.innerHTML="";
+  if(tab!=="Overview"&&tab!=="Compare cities")["Updated daily or weekly","Updated monthly","Updated quarterly","Updated yearly"].forEach((g,freq)=>{
+    const cards=M.filter(m=>m.freq===freq&&(tab==="All charts"||m.topic===tab)).map(card).filter(Boolean);if(!cards.length)return;
     const grid=document.createElement("div");grid.className="grid";cards.forEach(c=>grid.append(c));
-    if(freq===3){const d=document.createElement("details");d.open=wasOpen||!!topic;d.innerHTML=`<summary><h2 style="display:inline-block">${g} (${cards.length} charts)</h2></summary>`;d.append(grid);groups.append(d)}
-    else{const h=document.createElement("h2");h.textContent=g;groups.append(h,grid)}});
-  moves();
-  const list=cityMetrics();options($("rankm"),list,"unemp");options($("sx"),list,"rent");options($("sy"),list,"unemp");rank();scatter()}
+    const h=document.createElement("h2");h.textContent=g;groups.append(h,grid)});
+  if(tab!=="Overview"&&tab!=="Compare cities"&&!groups.children.length)groups.textContent="No figures on this topic for these places.";
+  if(tab==="Overview"){tiles();hero();heat();breaks();moves()}
+  if(tab==="Compare cities"){const list=cityMetrics();options($("rankm"),list,"unemp");options($("sx"),list,"rent");options($("sy"),list,"unemp");rank();scatter()}}
 
-["view","range","smooth","capita","topic"].forEach(i=>$(i).onchange=render);
-$("rankm").onchange=$("rankv").onchange=rank;$("sx").onchange=$("sy").onchange=scatter;$("close").onclick=()=>$("dlg").close?$("dlg").close():$("dlg").removeAttribute("open");
+["view","range","smooth","capita"].forEach(i=>$(i).onchange=render);
+$("herom").onchange=()=>{heroId=$("herom").value;hero()};$("rankm").onchange=$("rankv").onchange=rank;$("sx").onchange=$("sy").onchange=scatter;$("close").onclick=()=>$("dlg").close?$("dlg").close():$("dlg").removeAttribute("open");
 
 (async()=>{
-  const files=[...new Set(M.map(m=>m.file).concat("jobs","pop"))];
+  const files=[...new Set(M.map(m=>m.file).concat("jobs","pop","calls","ces","housing"))];
   await Promise.all(files.map(async f=>{try{const r=await fetch(f+".json",{cache:"no-cache"});if(r.ok)D[f]=await r.json()}catch(e){}}));
   D.jobIndex={};
   for(const a of (D.jobs?D.jobs.areas:[])){
@@ -287,7 +367,6 @@ $("rankm").onchange=$("rankv").onchange=rank;$("sx").onchange=$("sy").onchange=s
     D.jobIndex[n]=a;PLACES[n]={name:n,kind,county:a.counties[0]}}
   PLACES["United States"]={name:"United States",kind:"nation"};
   $("places").innerHTML=Object.keys(PLACES).sort().map(n=>`<option value="${esc(n)}">`).join("");
-  $("topic").innerHTML='<option value="">All topics</option>'+[...new Set(M.map(m=>m.topic))].sort().map(t=>`<option>${t}</option>`).join("");
   const missing=files.filter(f=>!D[f]);
   $("status").textContent=missing.length?"Not loaded yet: "+missing.join(", ")+".":"";
   render()})();
