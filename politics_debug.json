@@ -431,5 +431,5 @@
   "rows": []
  },
  "legislature.json": "RuntimeError('only 0 of 40 seats read')",
- "fec 2028": "<HTTPError 404: 'Not Found'>"
+ "fec 2028": "only 0 California rows"
 }
