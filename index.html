@@ -132,7 +132,7 @@ for(const [id,key,title] of [["jobs","Total Nonfarm","Payroll jobs"],["info","In
 const h=()=>D.housing||{};
 const cityPermits12=n=>{const c=h().city_monthly;return c&&c.series[n]?rolling(zip(c.labels,c.series[n])):null};
 const countyPermits12=n=>{const c=h().permits&&h().permits.monthly;return c&&c.series[n]?rolling(zip(c.labels,c.series[n])):null};
-add({id:"permits12",title:"Homes permitted, past 12 months",unit:"n",freq:1,topic:"Housing",events:1,mat:{pct:25},note:"Each point adds up the 12 months ending then. Large projects make this lumpy.",
+add({id:"permits12",title:"Homes permitted, past 12 months",unit:"n",freq:1,topic:"Housing",events:1,mat:{pct:25},note:"New housing units authorized by building permits, not planning approvals or finished homes. Each point adds up the 12 months ending then. Large projects make this lumpy.",
   get(n){if(isState(n)){const r=cmp("permits_monthly",n);return r&&got(rolling(r.s),n,{src:SRC.bps})}
     if(n===REGION)return got(sumRegion(countyPermits12),n,{src:SRC.bps});
     if(kind(n)==="county")return got(countyPermits12(n),n,{src:SRC.bps});return got(cityPermits12(n),n,{src:SRC.bps})}});
@@ -367,6 +367,21 @@ function alertsPage(){
 
 // ---- a table of every measure for one place
 function placeRows(n){return M.map(m=>{const r=read(m,n);return r?{m,r,s:signal(m,r)}:null}).filter(Boolean).sort((a,b)=>a.m.freq-b.m.freq)}
+// San Jose's own permits. The city's files drop many finished permits, so only months saved since collection began can be compared.
+function cityPermits(){const d=D.permits;if(!d||!d.labels.length)return"";
+  const money=v=>v>=1e9?"$"+(v/1e9).toFixed(1)+"B":"$"+(v/1e6).toFixed(1)+"M",now=d.changed.slice(0,7);
+  const full=d.labels.map((l,i)=>({l,i})).filter(x=>x.l<now),last=full[full.length-1];if(!last)return"";
+  const saved=full.filter(x=>x.l>=d.since).slice(-12).reverse();
+  const line=x=>`<tr><td>${label(x.l)}</td><td>${num(d.values[0][x.i])}</td><td>${num(d.values[1][x.i])}</td><td>${money(d.values[2][x.i])}</td></tr>`;
+  const head="<tr><th>Month issued</th><th>Permits</th><th>Housing units listed</th><th>Construction value</th></tr>";
+  const big=d.big.slice().sort((a,b)=>b[4]-a[4]).slice(0,8);
+  return`<div class="card" id="citypermits"><b>City building permits issued</b>
+  <p>${label(last.l)}: <b>${num(d.values[0][last.i])}</b> permits, <b>${money(d.values[2][last.i])}</b> in construction value, <b>${num(d.values[1][last.i])}</b> housing units listed.${last.l<d.since?" Likely an undercount, because permits finished before saving began are missing.":""}</p>
+  ${saved.length?`<div class="scroll"><table>${head}${saved.map(line).join("")}</table></div>`:""}
+  <p><b>Largest projects permitted in the past 12 months</b></p>
+  <div class="scroll"><table><tr><th>Project, as the city lists it</th><th>Issued</th><th>Type</th><th>Units</th><th>Value</th></tr>${big.map(r=>`<tr><td>${esc(r[1])}</td><td>${label(r[0])}</td><td>${esc(r[2])}</td><td>${r[3]?num(r[3]):"—"}</td><td>${money(r[4])}</td></tr>`).join("")}</table></div>
+  <small><b>Not yet comparable across years.</b> Saving began ${label(d.since)}, so earlier months are missing finished permits. Includes commercial work and remodels, and units listed are not all new homes. Source: <a href="https://data.sanjoseca.gov/dataset/active-building-permits">City of San José open data</a>. <a href="permits.html">Full permits page</a>.</small></div>`}
+
 function placePage(n){
   if(!kind(n)){$("page").innerHTML="<h1>Place not found</h1>";return}
   const rows=placeRows(n),topics=[...new Set(rows.map(x=>x.m.topic))];
@@ -377,6 +392,7 @@ function placePage(n){
   <div id="summary"></div><div class="card"><div class="scroll"><table id="pt"></table></div></div><div id="more"></div>`;
   const stand=rows.filter(x=>x.s.k==="alert");
   $("summary").innerHTML=stand.length?`<div class="card"><b>Stands out for ${esc(n)}</b><ul style="margin:.3rem 0">${stand.map(x=>`<li><a class="m" data-jump="${x.m.id}">${esc(x.m.title)}</a>: ${delta(x.m,x.s.one.c)} in a year to ${label(x.s.one.to.l)}${x.r.geo===n?"":" ("+esc(x.r.geo)+" figure)"}</li>`).join("")}</ul></div>`:"";
+  if(n==="San Jose")$("summary").insertAdjacentHTML("beforeend",cityPermits());
   const table=()=>{const t=$("topic").value;let last=-1,html="<tr><th>Measure</th><th>Latest</th><th>1 year</th><th>5 years</th><th>10 years</th><th>All years</th><th>1-year signal</th></tr>";
     for(const x of rows.filter(x=>!t||x.m.topic===t)){const {m,r,s}=x,p=r.s[r.s.length-1];
       if(m.freq!==last){last=m.freq;html+=`<tr class="group"><td colspan="7">${FREQ[m.freq]}</td></tr>`}
@@ -477,7 +493,7 @@ function route(){
   cache.clear();nav();const h=decodeURIComponent(location.hash.replace(/^#\/?/,""));
   if(h.startsWith("place/"))placePage(h.slice(6));else if(COMPARE[h])comparePage(h);else alertsPage();
   window.scrollTo&&window.scrollTo(0,0)}
-const FILES="jobs ces housing compare rent people demographics pop crime solved traffic calls mec unhoused deaths_recent deaths overdose bart airports water wages vc gdp salestax business cityfunds countyfunds tests air data".split(" ");
+const FILES="jobs ces housing compare rent people demographics pop crime solved traffic calls mec unhoused deaths_recent deaths overdose permits bart airports water wages vc gdp salestax business cityfunds countyfunds tests air data".split(" ");
 (async()=>{
   await Promise.all(FILES.map(async f=>{try{const r=await fetch(f+".json",{cache:"no-cache"});if(r.ok)D[f]=await r.json()}catch(e){}}));
   D.jobIndex={};
