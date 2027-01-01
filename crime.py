@@ -44,7 +44,9 @@ def series(reply, kind, ending):
 def main():
     if not os.environ.get("FBI_KEY"):
         print("::warning::Crime skipped: add the FBI_KEY secret and its line in update.yml"); return
-    span = f"?from=01-{START}&to=12-{date.today().year}"
+    today = date.today()
+    last = today.year - (1 if today.month >= 9 else 2)  # the FBI publishes a full year by autumn
+    span = f"?from=01-{START}&to=12-{last}"
     places = agencies()
     raw = {}  # offense -> area -> {"rate": {month: v}, "count": {month: v}}
     for code in OFFENSES:
@@ -61,7 +63,7 @@ def main():
     # A big city with no violent or no property crime in a month did not report that month.
     silent = {city: {m for code in ("V", "P") for m, v in raw[code][city]["count"].items() if not v}
               for city in places}
-    years = [str(y) for y in range(START, date.today().year + 1)]
+    years = [str(y) for y in range(START, last + 1)]
     out = {"years": years, "offenses": OFFENSES, "data": {}}
     for code, areas in raw.items():
         out["data"][code] = {}
@@ -74,6 +76,8 @@ def main():
                     got = [good[k] for k in (f"{y}-{n:02d}" for n in range(1, 13)) if k in good]
                     totals.append(round(sum(got), 1) if len(got) == 12 else None)
                 entry[kind] = totals
+    for areas in out["data"].values():  # many agencies missed 2021, so the state count is partial
+        if "2021" in years: areas["California"]["count"][years.index("2021")] = None
     if not any(v is not None for a in out["data"]["V"].values() for v in a["rate"]):
         raise RuntimeError("The FBI replies held no complete years")
     try: old = json.load(open("crime.json"))
