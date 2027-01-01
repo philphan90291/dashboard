@@ -192,3 +192,8 @@ try:  # election results, state legislators, federal campaign money
     import politics; politics.main()
 except Exception as e:
     print(f"::warning::Politics failed: {e!r}")
+
+try:  # local campaign committees in Oakland and San Francisco
+    import citymoney; citymoney.main()
+except Exception as e:
+    print(f"::warning::City campaign money failed: {e!r}")
