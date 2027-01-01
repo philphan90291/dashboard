@@ -32,6 +32,12 @@ svg{width:100%;height:auto}svg text{fill:var(--mute);font-size:13px}polyline{fil
 <div class="scroll" id="t"></div>
 <p><small>Source: <a href="https://www.census.gov/construction/bps/">Census Bureau Building Permits Survey</a>. Counts new housing units authorized, including estimates for offices that did not report.</small></p>
 
+<h2>Homes permitted by city</h2>
+<p><small>New privately owned homes authorized by building permits. This is not a count of construction starts. Figures include Census estimates for places that did not report.</small></p>
+<label>Compare with <select id="cityother"></select></label>
+<div id="cy"></div><div class="scroll" id="cyt"></div>
+<p><small>Source: <a href="https://www.census.gov/construction/bps/">Census Bureau Building Permits Survey</a>, permit-issuing places.</small></p>
+
 <h2>HUD Fair Market Rents</h2>
 <p><small>A federal benchmark used for housing vouchers: rent plus utilities at the 40th percentile. It is not the typical asking rent. Figures are for HUD fiscal years and for counties, not cities. HUD publishes no statewide or national figure here.</small></p>
 <label>Unit size <select id="size"></select></label><label>Compare with <select id="other"></select></label>
@@ -112,6 +118,21 @@ fetch("housing.json",{cache:"no-store"}).then(r=>{if(!r.ok)throw 0;return r.json
   }else none("a");
   if(d.rates)chart($("r"),d.rates.labels,[{name:"30-year fixed",values:d.rates.series["30-year fixed"]}],v=>v.toFixed(2)+"%",false);
   else none("r");
+  if(d.cities){
+    const c=d.cities,main=["San Jose","San Francisco","Oakland"],last=c.labels.length-1;
+    $("cityother").add(new Option("No other city",""));
+    Object.keys(c.series).filter(n=>!main.includes(n)).forEach(n=>$("cityother").add(new Option(n,n)));
+    const draw=()=>{
+      const names=main.concat($("cityother").value||[]).filter(n=>c.series[n]);
+      chart($("cy"),c.labels,names.map(n=>({name:n,values:c.series[n]})),num,true);
+      const t=c.ytd,thru=t?when(t.through):"";
+      $("cyt").innerHTML=`<table><tr><th>City</th><th>Homes, ${c.labels[last]}</th><th>Year before</th><th>Single-family, ${c.labels[last]}</th>`+
+        (t?`<th>January to ${thru}</th><th>Same months a year earlier</th>`:"")+"</tr>"+
+        names.map(n=>`<tr><td>${n}</td><td>${num(c.series[n][last])}</td><td>${num(c.series[n][last-1])}</td><td>${num(c.single[n])}</td>`+
+          (t?`<td>${num(t.now[n])}</td><td>${num(t.before[n])}</td>`:"")+"</tr>").join("")+"</table>";
+    };
+    $("cityother").onchange=draw;draw();
+  }else none("cy");
 }).catch(()=>$("p").textContent="No data yet. Check the latest run under Actions in GitHub.");
 
 fetch("hud.json",{cache:"no-store"}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{

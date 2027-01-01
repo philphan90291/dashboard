@@ -1,5 +1,5 @@
 """Home prices (FHFA), building permits (Census) and mortgage rates (Freddie Mac)."""
-import csv, json, urllib.request, urllib.error
+import csv, json, re, urllib.request, urllib.error
 from datetime import date
 
 FHFA = "https://www.fhfa.gov/hpi/download/monthly/hpi_master.csv"
@@ -61,6 +61,52 @@ def permits():
     if not annual or not monthly: raise RuntimeError("Census permit files not found")
     return {"annual": table(annual), "monthly": table(monthly)}
 
+CITY_FILES = "https://www2.census.gov/econ/bps/Place/West%20Region/"
+
+def city_file(name):
+    """Homes permitted by California city: name -> [single-family, in apartment and other multi-unit buildings]."""
+    try: text = fetch(CITY_FILES + name)
+    except urllib.error.HTTPError as e:
+        if e.code == 404: return None
+        raise
+    out = {}
+    for row in csv.reader(text.splitlines()):
+        row = [c.strip() for c in row]
+        if len(row) < 30 or row[1] != "06": continue
+        # the place name is the last field with letters; building, unit and value figures follow it
+        i = max(k for k, c in enumerate(row) if any(ch.isalpha() for ch in c))
+        if len(row) < i + 13: continue
+        place = re.sub(r"\s+(city|town)$", "", row[i].rstrip("."))
+        units = [int(row[i + k] or 0) for k in (2, 5, 8, 11)]
+        have = out.setdefault(place, [0, 0])
+        have[0] += units[0]; have[1] += sum(units[1:])
+    if not out: raise RuntimeError(f"No California places in {name}")
+    return out
+
+def cities():
+    today = date.today()
+    years = {}
+    for year in range(2015, today.year + 1):
+        got = city_file(f"we{year}a.txt")
+        if got: years[str(year)] = got
+    if not years: raise RuntimeError("Census place files not found")
+    labels = sorted(years)
+    names = sorted({n for y in years.values() for n in y})
+    out = {"labels": labels,
+           "series": {n: [sum(years[y][n]) if n in years[y] else None for y in labels] for n in names},
+           "single": {n: years[labels[-1]].get(n, [None])[0] for n in names}}
+    # the newest year-to-date file, and the same months a year earlier
+    for back in range(1, 15):
+        y, m = divmod(today.year * 12 + today.month - 1 - back, 12)
+        if str(y) in years: break
+        got = city_file(f"we{y % 100:02d}{m + 1:02d}y.txt")
+        if not got: continue
+        before = city_file(f"we{(y - 1) % 100:02d}{m + 1:02d}y.txt") or {}
+        out["ytd"] = {"through": f"{y}-{m + 1:02d}",
+                      "now": {n: sum(v) for n, v in got.items()}, "before": {n: sum(v) for n, v in before.items()}}
+        break
+    return out
+
 def rates():
     found = {}
     for r in csv.DictReader(fetch(RATES).splitlines()):
@@ -74,7 +120,7 @@ def main():
     try: old = json.load(open("housing.json"))
     except (OSError, ValueError): old = {}
     new = dict(old)  # a source that fails keeps its last good figures
-    for part in (prices, permits, rates):
+    for part in (prices, permits, cities, rates):
         try: new[part.__name__] = part()
         except Exception as e: print(f"::warning::Housing {part.__name__} failed: {e!r}")
     if new != old:
