@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Housing targets</title>
+<style>
+:root{color-scheme:light dark;--bg:#fff;--ink:#17212b;--mute:#5d6975;--rule:#c9d0d6}
+@media(prefers-color-scheme:dark){:root{--bg:#121820;--ink:#e8edf1;--mute:#9aa7b3;--rule:#35414d}}
+body{background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif;max-width:56rem;margin:0 auto;padding:1.25rem}
+h1,h2{font-family:Georgia,serif;line-height:1.15}h1{border-bottom:4px solid var(--ink);padding-bottom:.5rem}
+h2{border-top:1px solid var(--ink);padding-top:.75rem;margin-top:2.5rem}
+label{display:inline-block;margin:0 1rem .75rem 0}select,button{font:inherit;padding:.4rem;max-width:100%}
+a{color:inherit}small{color:var(--mute)}.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+td,th{border-bottom:1px solid var(--rule);padding:.35rem .5rem;text-align:right}td:first-child,th:first-child{text-align:left}
+svg{width:100%;height:auto}svg text{fill:var(--mute);font-size:13px}polyline{fill:none;stroke-width:2}
+.tip{position:absolute;top:0;background:var(--bg);color:var(--ink);border:1px solid var(--rule);padding:.35rem .6rem;font-size:.85rem;pointer-events:none;white-space:nowrap;font-variant-numeric:tabular-nums}
+.bar{background:var(--rule);height:1.1rem;margin-bottom:.15rem}.bar i{display:block;height:100%;background:#1f78b4}.row{margin-bottom:.8rem}
+</style>
+<p><a href="index.html">Back to dashboard</a></p>
+<h1>Housing targets</h1>
+<p><small>Homes with building permits compared with each place's state target (the Regional Housing Needs Allocation) for the current planning cycle. The cycle runs about eight years, so a place partway through should not be at 100% yet.</small></p>
+<label>Compare with <select id="other"></select></label>
+<h2>Share of total target permitted</h2><div id="a"></div>
+<h2>By income level</h2><div class="scroll" id="t"></div>
+<p><small>Figures are reported by cities and counties themselves. The latest year included can differ from place to place.</small></p>
+<p><small>Source: <a href="https://data.ca.gov/dataset/rhna-progress-report">California Department of Housing and Community Development, RHNA Progress Report</a>.</small></p>
+<script>
+const $=id=>document.getElementById(id);
+const num=v=>Math.round(v).toLocaleString("en-US");
+const share=(u,t)=>t?(100*u/t).toFixed(1)+"%":"n/a";
+const sum=(p,i)=>p.levels.reduce((a,l)=>a+l[i],0);
+const MAIN=["San Jose","San Francisco","Oakland"];
+fetch("rhna.json",{cache:"no-store"}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{
+  $("other").add(new Option("No other place",""));
+  Object.keys(d.places).filter(n=>!MAIN.includes(n)).forEach(n=>$("other").add(new Option(n,n)));
+  const all=Object.values(d.places),total={levels:[0,1,2,3].map(k=>[0,1].map(i=>all.reduce((a,p)=>a+p.levels[k][i],0)))};
+  const draw=()=>{
+    const rows=MAIN.concat($("other").value||[]).filter(n=>d.places[n]).map(n=>[n,d.places[n]]).concat([["All places in the file",total]]);
+    $("a").innerHTML=rows.map(([n,p])=>{const u=sum(p,0),t=sum(p,1),text=`${n}: ${num(u)} of ${num(t)} homes (${share(u,t)})`;
+      return `<div class="row" title="${text}"><div>${text}</div><div class="bar"><i style="width:${t?Math.min(100,100*u/t):0}%"></i></div></div>`}).join("");
+    $("t").innerHTML="<table><tr><th>Place</th><th>Very low</th><th>Low</th><th>Moderate</th><th>Above moderate</th></tr>"+
+      rows.map(([n,p])=>`<tr><td>${n}${p.period?`<br><small>${p.period}</small>`:""}</td>${p.levels.map(([u,t])=>`<td title="${num(u)} of ${num(t)} homes">${share(u,t)}<br><small>${num(u)} of ${num(t)}</small></td>`).join("")}</tr>`).join("")+"</table>";
+  };
+  $("other").onchange=draw;draw();
+}).catch(()=>$("a").textContent="No data yet. It appears after the next successful update.");
+</script>
+</html>

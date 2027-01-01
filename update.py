@@ -172,3 +172,8 @@ try:  # homelessness measures from data.ca.gov
     import homeless; homeless.main()
 except Exception as e:
     print(f"::warning::Homelessness failed: {e!r}")
+
+try:  # permits against state housing targets from data.ca.gov
+    import rhna; rhna.main()
+except Exception as e:
+    print(f"::warning::Housing targets failed: {e!r}")
