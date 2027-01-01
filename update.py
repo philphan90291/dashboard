@@ -152,3 +152,8 @@ try:  # Census rent burden
     import rent; rent.main()
 except Exception as e:
     print(f"::warning::Rent burden failed: {e!r}")
+
+try:  # Census income, poverty, home values, education and more
+    import people; people.main()
+except Exception as e:
+    print(f"::warning::Census profile failed: {e!r}")
