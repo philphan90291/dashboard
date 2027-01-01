@@ -132,3 +132,8 @@ try:  # HUD fair market rents and income limits
     import hud; hud.main()
 except Exception as e:
     print(f"::warning::HUD failed: {e!r}")
+
+try:  # CDTFA taxable sales and local sales tax by city
+    import salestax; salestax.main()
+except Exception as e:
+    print(f"::warning::Sales tax failed: {e!r}")
