@@ -212,3 +212,8 @@ try:  # traffic, test scores, overdoses, CalFresh, water, BART, airports, county
     import civic; civic.main()
 except Exception as e:
     print(f"::warning::Civic sources failed: {e!r}")
+
+try:  # San Jose building permits
+    import permits; permits.main()
+except Exception as e:
+    print(f"::warning::San Jose permits failed: {e!r}")
