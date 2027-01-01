@@ -222,3 +222,8 @@ try:  # San Jose police crime table and calls for service
     import sjpd; sjpd.main()
 except Exception as e:
     print(f"::warning::San Jose police data failed: {e!r}")
+
+try:  # Santa Clara County Sheriff incidents
+    import sheriff; sheriff.main()
+except Exception as e:
+    print(f"::warning::Sheriff incidents failed: {e!r}")
