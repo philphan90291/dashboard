@@ -177,3 +177,8 @@ try:  # permits against state housing targets from data.ca.gov
     import rhna; rhna.main()
 except Exception as e:
     print(f"::warning::Housing targets failed: {e!r}")
+
+try:  # population, deaths, businesses, home price index, crimes solved
+    import more; more.main()
+except Exception as e:
+    print(f"::warning::More sources failed: {e!r}")
