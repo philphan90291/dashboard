@@ -162,3 +162,8 @@ try:  # California's House members from the Clerk of the House
     import congress; congress.main()
 except Exception as e:
     print(f"::warning::Congress failed: {e!r}")
+
+try:  # school district graduation and absenteeism rates from the Department of Education
+    import schools; schools.main()
+except Exception as e:
+    print(f"::warning::Schools failed: {e!r}")
