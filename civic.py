@@ -103,7 +103,7 @@ def parse_tests(results, entities):
         k = list(r)
         c, d, s = pick(k, "countycode"), pick(k, "districtcode"), pick(k, "schoolcode")
         test, grade = pick(k, "testid"), pick(k, "grade")
-        pct = pick(k, "percentagestandardmetandabove")
+        pct = pick(k, "percentagestandardmetandabove", "percentageproficientandabove")
         need("tests results", k, c=c, d=d, s=s, test=test, grade=grade, pct=pct)
         kind = pick(k, "typeid")
         if int(r[s] or 0) or int(r[grade] or 0) != 13 or (kind and int(r[kind] or 0) not in (4, 5, 6)): continue
@@ -188,7 +188,7 @@ def water():
     rows = csv.DictReader(io.StringIO(download(f["url"]).decode("utf-8-sig", "replace")))
     keys = rows.fieldnames or []
     name = pick(keys, "suppliername", "watersystemname", "supplier")
-    date = pick(keys, "reportingmonth", "month", "reportmonth", "reportingperiod", "date")
+    date = pick(keys, "reportperiodstartdate", "reportingmonth", "month", "reportmonth", "date")
     gpcd = next((k for k in keys if "gpcd" in norm(k)), None)
     first = [r for _, r in zip(range(3), rows)]
     need("water", {"columns": keys, "rows": first}, name=name, date=date, gpcd=gpcd)
@@ -262,7 +262,7 @@ def airports():
         if len(page) < size: break
     keys = set().union(*rows[:500]) if rows else set()
     code = pick(keys, "origin", "originairportcode", "airportcode", "origincode", "airport")
-    year, month, date = pick(keys, "year"), pick(keys, "month"), pick(keys, "date", "period", "monthyear")
+    year, month, date = pick(keys, "year"), pick(keys, "month"), pick(keys, "reportingmonth", "date", "period", "monthyear")
     riders = pick(keys, "passengers", "totalpassengers", "pax", "totalpax", "sumpassengers")
     need("airports", rows[:5], code=code, when=date or (year and month), riders=riders)
     places = {}
@@ -298,7 +298,7 @@ def gdp():
 
 def main():
     problems = {}
-    for source in (traffic, tests, overdose, calfresh, water, bart, airports, gdp):
+    for source in (traffic, tests, overdose, water, bart, airports, gdp):
         path = source.__name__ + ".json"
         try:
             new, old = source(), load(path)

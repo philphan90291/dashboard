@@ -122,7 +122,7 @@ def count_year(text, year):
 
 def calls():
     store = load("calls_store.json")
-    years = store.get("years", {})
+    years = store.get("years", {}) if "flags" in store else {}  # re-read once to record the unhoused codes
     for year, url in sorted(links().items()):
         if year < 2019 or year > NOW.year: continue
         if str(year) in years and (year < NOW.year - 1 or (year == NOW.year - 1 and NOW.weekday() != 0)): continue
@@ -132,7 +132,8 @@ def calls():
             SAMPLES[f"calls {year}"] = "not found"; continue
         if months := count_year(text, year): years[str(year)] = months
     if not years: raise RuntimeError("no calls read")
-    if years != store.get("years"): json.dump({"years": years}, open("calls_store.json", "w"), separators=(",", ":"))
+    flags = sorted(set(store.get("flags", [])) | set(SAMPLES.get("unhoused values", [])))
+    if years != store.get("years") or flags != store.get("flags"): json.dump({"years": years, "flags": flags}, open("calls_store.json", "w"), separators=(",", ":"))
     keep = [max(map(int, years))]
     while str(keep[0] - 1) in years: keep.insert(0, keep[0] - 1)  # no silent gaps in a line
     months = {m: t for y in keep for m, t in years[str(y)].items() if m <= NOW.strftime("%Y-%m")}
@@ -141,13 +142,13 @@ def calls():
     totals = {}
     for m in labels[-12:]:
         for n, v in months[m].items(): totals[n] = totals.get(n, 0) + v
-    fixed = ["All calls", "Flagged as involving an unhoused person"]
-    top = sorted((n for n in totals if n not in fixed), key=lambda n: -totals[n])[:40]
+    fixed = [n for n in ("All calls", "Flagged as involving an unhoused person") if totals.get(n)]
+    top = sorted((n for n in totals if n not in fixed and n != "Flagged as involving an unhoused person"), key=lambda n: -totals[n])[:40]
     save("calls.json", {"labels": labels, "offenses": {n: [months[l].get(n, 0) for l in labels] for n in fixed + top}})
 
 def main():
     problems = {}
-    for job in (crime, calls):
+    for job in (calls,):  # sjpd.org refuses automated downloads, so the crime table is not requested
         try: job()
         except Exception as e:
             problems[job.__name__] = repr(e)
