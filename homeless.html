@@ -65,19 +65,23 @@ function chart(el,labels,lines,fmt,zero){
     text:i=>l.values[i]==null?"n/a":fmt(l.values[i])+(l.raw?` (${l.raw(i)})`:"")})),620);
 }
 
-const val=v=>v==null?"n/a":v.toLocaleString("en-US",{maximumFractionDigits:3});
+const count=v=>v==null?"n/a":v.toLocaleString("en-US",{maximumFractionDigits:1});
+const percent=v=>v==null?"n/a":(100*v).toFixed(1)+"%";
+const NAMES={"PIT Count":"People homeless on one night (point-in-time count)","M1b":"People unsheltered on one night","M1a":"People who used homeless services during the year","M2":"People homeless for the first time","M3":"People who moved from homelessness into permanent housing","M4":"Average days homeless","M5":"Share who returned to homelessness within 6 months of moving to permanent housing","M6":"Successful placements from street outreach"};
+const ORDER=Object.keys(NAMES);
 const WANT=[/santa clara/i,/san francisco/i,/alameda/i,/^(california|statewide|state)/i];
 fetch("homeless.json",{cache:"no-store"}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{
-  const metrics=Object.keys(d.metrics);
-  metrics.forEach(m=>$("m").add(new Option(m,m)));
-  $("m").value=metrics.find(m=>/1b|point.in.time/i.test(m))||metrics[0];
+  const at=m=>ORDER.indexOf(m)<0?99:ORDER.indexOf(m);
+  const metrics=Object.keys(d.metrics).sort((a,b)=>at(a)-at(b));
+  metrics.forEach(m=>$("m").add(new Option(NAMES[m]||m,m)));
   const places=[...new Set(metrics.flatMap(m=>Object.keys(d.metrics[m])))].sort();
   const main=WANT.map(w=>places.find(p=>w.test(p))).filter(Boolean);
   $("other").add(new Option("No other area",""));
   places.filter(p=>!main.includes(p)).forEach(p=>$("other").add(new Option(p,p)));
   const draw=()=>{
     const data=d.metrics[$("m").value],names=main.concat($("other").value||[]).filter(n=>data[n]);
-    $("title").textContent=$("m").value;
+    $("title").textContent=NAMES[$("m").value]||$("m").value;
+    const val=$("m").value==="M5"?percent:count;
     chart($("a"),d.labels,names.map(n=>({name:n,values:data[n]})),val,true);
     $("t").innerHTML="<table><tr><th>Area</th>"+d.labels.map(l=>`<th>${l}</th>`).join("")+"</tr>"+
       names.map(n=>`<tr><td>${n}</td>${data[n].map(v=>`<td>${val(v)}</td>`).join("")}</tr>`).join("")+"</table>";
