@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>California election results</title>
+<style>
+:root{color-scheme:light dark;--bg:#fff;--ink:#17212b;--mute:#5d6975;--rule:#c9d0d6}
+@media(prefers-color-scheme:dark){:root{--bg:#121820;--ink:#e8edf1;--mute:#9aa7b3;--rule:#35414d}}
+body{background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif;max-width:56rem;margin:0 auto;padding:1.25rem}
+h1,h2{font-family:Georgia,serif;line-height:1.15}h1{border-bottom:4px solid var(--ink);padding-bottom:.5rem}
+h2{border-top:1px solid var(--ink);padding-top:.75rem;margin-top:2.5rem}
+label{display:inline-block;margin:0 1rem .75rem 0}select,button{font:inherit;padding:.4rem;max-width:100%}
+a{color:inherit}small{color:var(--mute)}.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+td,th{border-bottom:1px solid var(--rule);padding:.35rem .5rem;text-align:right}td:first-child,th:first-child{text-align:left}
+svg{width:100%;height:auto}svg text{fill:var(--mute);font-size:13px}polyline{fill:none;stroke-width:2}
+.tip{position:absolute;top:0;background:var(--bg);color:var(--ink);border:1px solid var(--rule);padding:.35rem .6rem;font-size:.85rem;pointer-events:none;white-space:nowrap;font-variant-numeric:tabular-nums}
+.bar{cursor:pointer}
+</style>
+<p><a href="index.html">Back to dashboard</a></p>
+<h1>California election results</h1>
+<p id="sum"></p>
+<label>Race <select id="race"></select></label><label>Area <select id="area"></select></label>
+<div id="c"></div><div class="scroll" id="t"></div>
+<p><small>Source: <a href="https://www.sos.ca.gov/elections/prior-elections/statewide-election-results">California Secretary of State, Statement of Vote</a>. Statewide and district figures are sums of the county rows; district races show only counties in that district.</small></p>
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const none=()=>$("sum").textContent="No data yet. It appears after the next successful update.";
+const load=f=>fetch(f,{cache:"no-store"}).then(r=>{if(!r.ok)throw 0;return r.json()});
+const table=(head,rows)=>"<table><tr>"+head.map(h=>`<th>${h}</th>`).join("")+"</tr>"+rows.map(r=>"<tr>"+r.map(c=>`<td>${esc(c)}</td>`).join("")+"</tr>").join("")+"</table>";
+// horizontal bars; point at or tap one to read its exact figure
+function bars(el,items){
+  const max=Math.max(1,...items.map(i=>i.value));
+  el.style.position="relative";
+  el.innerHTML=`<svg viewBox="0 0 620 ${items.length*28+4}" role="img">`+items.map((it,i)=>
+    `<g class="bar" data-i="${i}"><rect x="0" y="${i*28}" width="620" height="28" fill="transparent"/><text x="0" y="${i*28+18}">${esc(it.name.slice(0,28))}</text>`+
+    `<rect x="210" y="${i*28+5}" width="${it.value/max*400}" height="18" fill="#1f78b4"/></g>`).join("")+`</svg><div class="tip" hidden></div>`;
+  const tip=el.querySelector(".tip");
+  el.querySelectorAll(".bar").forEach(g=>{
+    g.onpointerenter=g.onpointerdown=()=>{const i=+g.dataset.i;tip.innerHTML=`<b>${esc(items[i].name)}</b><br>${esc(items[i].text)}`;
+      tip.style.top=(i+1)*28*el.querySelector("svg").getBoundingClientRect().height/(items.length*28+4)+"px";tip.style.right="0";tip.hidden=false};
+    g.onpointerleave=e=>{if(e.pointerType==="mouse")tip.hidden=true};
+  });
+}
+load("elections.json").then(d=>{
+  $("sum").textContent=`General election ${d.year}, certified results.`;
+  Object.keys(d.contests).sort((a,b)=>a.localeCompare(b,undefined,{numeric:true})).forEach(t=>$("race").add(new Option(t,t)));
+  const areas=()=>{const keep=$("area").value,has=new Set(d.contests[$("race").value].flatMap(c=>Object.keys(c[2])));
+    $("area").length=0;$("area").add(new Option("Whole race",""));
+    d.counties.forEach((n,i)=>{if(has.has(String(i)))$("area").add(new Option(n+" County",i))});
+    if(has.has(keep))$("area").value=keep};
+  const draw=()=>{
+    const k=$("area").value,list=d.contests[$("race").value].map(([name,party,v])=>({name,party,votes:k===""?Object.values(v).reduce((a,b)=>a+b,0):v[k]||0})).sort((a,b)=>b.votes-a.votes);
+    const all=list.reduce((a,x)=>a+x.votes,0),share=x=>all?(x.votes/all*100).toFixed(1)+"%":"n/a";
+    bars($("c"),list.map(x=>({name:x.name,value:x.votes,text:`${x.votes.toLocaleString("en-US")} votes (${share(x)})`})));
+    $("t").innerHTML=table(["Choice","Party","Votes","Share"],list.map(x=>[x.name,x.party,x.votes.toLocaleString("en-US"),share(x)]));
+  };
+  $("race").onchange=()=>{areas();draw()};$("area").onchange=draw;areas();draw();
+}).catch(none);
+</script>
+</html>

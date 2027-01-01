@@ -187,3 +187,8 @@ try:  # demographics and air quality
     import extra; extra.main()
 except Exception as e:
     print(f"::warning::Extra sources failed: {e!r}")
+
+try:  # election results, state legislators, federal campaign money
+    import politics; politics.main()
+except Exception as e:
+    print(f"::warning::Politics failed: {e!r}")

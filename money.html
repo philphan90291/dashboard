@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Campaign money: California in Congress</title>
+<style>
+:root{color-scheme:light dark;--bg:#fff;--ink:#17212b;--mute:#5d6975;--rule:#c9d0d6}
+@media(prefers-color-scheme:dark){:root{--bg:#121820;--ink:#e8edf1;--mute:#9aa7b3;--rule:#35414d}}
+body{background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif;max-width:56rem;margin:0 auto;padding:1.25rem}
+h1,h2{font-family:Georgia,serif;line-height:1.15}h1{border-bottom:4px solid var(--ink);padding-bottom:.5rem}
+h2{border-top:1px solid var(--ink);padding-top:.75rem;margin-top:2.5rem}
+label{display:inline-block;margin:0 1rem .75rem 0}select,button{font:inherit;padding:.4rem;max-width:100%}
+a{color:inherit}small{color:var(--mute)}.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+td,th{border-bottom:1px solid var(--rule);padding:.35rem .5rem;text-align:right}td:first-child,th:first-child{text-align:left}
+svg{width:100%;height:auto}svg text{fill:var(--mute);font-size:13px}polyline{fill:none;stroke-width:2}
+.tip{position:absolute;top:0;background:var(--bg);color:var(--ink);border:1px solid var(--rule);padding:.35rem .6rem;font-size:.85rem;pointer-events:none;white-space:nowrap;font-variant-numeric:tabular-nums}
+.bar{cursor:pointer}
+</style>
+<p><a href="index.html">Back to dashboard</a></p>
+<h1>Campaign money: California in Congress</h1>
+<p id="sum"></p>
+<label>Race <select id="race"></select></label>
+<div id="c"></div><div class="scroll" id="t"></div>
+<p><small>Source: <a href="https://www.fec.gov/data/browse-data/?tab=bulk-data">Federal Election Commission, all candidates summary file</a>. Federal races only. "Through" is the end of the period each candidate's reports cover. Outside spending for or against candidates is not included.</small></p>
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const none=()=>$("sum").textContent="No data yet. It appears after the next successful update.";
+const load=f=>fetch(f,{cache:"no-store"}).then(r=>{if(!r.ok)throw 0;return r.json()});
+const table=(head,rows)=>"<table><tr>"+head.map(h=>`<th>${h}</th>`).join("")+"</tr>"+rows.map(r=>"<tr>"+r.map(c=>`<td>${esc(c)}</td>`).join("")+"</tr>").join("")+"</table>";
+// horizontal bars; point at or tap one to read its exact figure
+function bars(el,items){
+  const max=Math.max(1,...items.map(i=>i.value));
+  el.style.position="relative";
+  el.innerHTML=`<svg viewBox="0 0 620 ${items.length*28+4}" role="img">`+items.map((it,i)=>
+    `<g class="bar" data-i="${i}"><rect x="0" y="${i*28}" width="620" height="28" fill="transparent"/><text x="0" y="${i*28+18}">${esc(it.name.slice(0,28))}</text>`+
+    `<rect x="210" y="${i*28+5}" width="${it.value/max*400}" height="18" fill="#1f78b4"/></g>`).join("")+`</svg><div class="tip" hidden></div>`;
+  const tip=el.querySelector(".tip");
+  el.querySelectorAll(".bar").forEach(g=>{
+    g.onpointerenter=g.onpointerdown=()=>{const i=+g.dataset.i;tip.innerHTML=`<b>${esc(items[i].name)}</b><br>${esc(items[i].text)}`;
+      tip.style.top=(i+1)*28*el.querySelector("svg").getBoundingClientRect().height/(items.length*28+4)+"px";tip.style.right="0";tip.hidden=false};
+    g.onpointerleave=e=>{if(e.pointerType==="mouse")tip.hidden=true};
+  });
+}
+const usd=v=>"$"+v.toLocaleString("en-US");
+load("money.json").then(d=>{
+  $("sum").textContent=`${d.cycle} election cycle.`;
+  const key=c=>c.office==="Senate"?"Senate":"House District "+c.district;
+  [...new Set(d.candidates.map(key))].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true})).forEach(k=>$("race").add(new Option(k,k)));
+  const draw=()=>{
+    const list=d.candidates.filter(c=>key(c)===$("race").value).sort((a,b)=>b.raised-a.raised);
+    bars($("c"),list.map(c=>({name:c.name,value:Math.max(0,c.raised),text:`Raised ${usd(c.raised)}, spent ${usd(c.spent)}, cash ${usd(c.cash)}`})));
+    $("t").innerHTML=table(["Candidate","Party","Status","Raised","Spent","Cash on hand","From individuals","From PACs and other committees","Own money and loans","Through"],
+      list.map(c=>[c.name,c.party,c.status,usd(c.raised),usd(c.spent),usd(c.cash),usd(c.people),usd(c.pacs),usd(c.self),c.through]));
+  };
+  $("race").onchange=draw;draw();
+}).catch(none);
+</script>
+</html>
