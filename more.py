@@ -50,7 +50,7 @@ def header_year(cell):
     n = number(cell)
     if n and 43800 < n < 55000:  # Excel date
         d = date(1899, 12, 30) + timedelta(days=int(n))
-        if d.month == 1: return d.year
+        if d.month == 1 and d.day == 1: return d.year
     return None
 
 def parse_population(books):
@@ -59,7 +59,9 @@ def parse_population(books):
         cols, county = {}, None
         for row in rows:
             found = {i: header_year(c) for i, c in enumerate(row) if header_year(c)}
-            if len(found) >= 3: cols = found; continue
+            years = sorted(found.values())
+            if len(found) >= 3 and years == list(range(years[0], years[0] + len(years))) and years[-1] <= date.today().year + 1:
+                cols = found; continue
             if not cols or not row or not row[0] or number(row[0]) is not None: continue
             name = " ".join(row[0].split())
             values = {y: number(row[i]) for i, y in cols.items() if i < len(row) and number(row[i]) is not None}
@@ -96,11 +98,11 @@ CHHS = "https://data.chhs.ca.gov/api/3/action/"
 def chhs(action, **p):
     return json.loads(download(CHHS + action + "?" + urllib.parse.urlencode(p)))["result"]
 
-def records(resource):
+def records(resource, geography="Residence"):
     out, offset = [], 0
     while True:
         page = chhs("datastore_search", resource_id=resource, limit=30000, offset=offset,
-                    filters=json.dumps({"Strata": "Total Population", "Geography_Type": "Residence"}))["records"]
+                    filters=json.dumps({"Strata": "Total Population", "Geography_Type": geography}))["records"]
         out += page; offset += len(page)
         if len(page) < 30000: return out
 
@@ -113,7 +115,7 @@ def deaths():
         found.sort(key=lambda r: r["name"], reverse=True)
         if not found: raise RuntimeError("missing file: " + pattern)
         places, labels, causes = {}, set(), {}
-        for row in records(found[0]["id"]):
+        for row in records(found[0]["id"]) or records(found[0]["id"], "Occurrence"):
             n = number(row.get("Count"))
             label = str(row["Year"]) + (f"-{int(row['Month']):02d}" if monthly else "")
             cause = (row.get("Cause_Desc") or row.get("Cause") or "").strip()

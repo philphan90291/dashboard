@@ -202,3 +202,8 @@ try:  # private capital raised, from SEC Form D
     import vc; vc.main()
 except Exception as e:
     print(f"::warning::Private capital failed: {e!r}")
+
+try:  # city and county employee pay from the State Controller
+    import pay; pay.main()
+except Exception as e:
+    print(f"::warning::Pay failed: {e!r}")

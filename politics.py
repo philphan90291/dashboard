@@ -100,6 +100,10 @@ def parse_members(html, seats):
         party = next((PARTIES[c.lower().strip("()")] for c in cells if c.lower().strip("()") in PARTIES), None)
         if district and party and cells[0]: table[district] = [district, clean_name(cells[0]), party]
     lines = page.lines
+    for i, line in enumerate(lines[:-2]):  # label, number and party on separate lines
+        if line == "District:" and i and re.fullmatch(r"\d{1,2}", lines[i + 1]) and lines[i + 2].lower() in PARTIES:
+            d = int(lines[i + 1])
+            if 1 <= d <= seats: found[d] = [d, clean_name(lines[i - 1]), PARTIES[lines[i + 2].lower()]]
     for i, line in enumerate(lines):  # laid out as cards
         m = re.fullmatch(r"District:?\s*0*(\d{1,2})\b.{0,30}", line)
         if not m or not 1 <= int(m.group(1)) <= seats: continue

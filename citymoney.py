@@ -1,5 +1,5 @@
 """Money raised and spent by local campaign committees, from the Oakland and San Francisco open data portals."""
-import json, urllib.request, urllib.parse
+import json, time, urllib.request, urllib.parse
 from datetime import datetime, timezone
 
 CITIES = {"Oakland": "https://data.oaklandca.gov/resource/rsxe-vvuw.json",
@@ -12,16 +12,25 @@ debug = {}
 
 def get(url):
     req = urllib.request.Request(url, headers={"User-Agent": "stats-dashboard"})
-    with urllib.request.urlopen(req, timeout=180) as r:
-        return json.load(r)
+    for attempt in range(5):
+        try:
+            with urllib.request.urlopen(req, timeout=180) as r:
+                return json.load(r)
+        except OSError as e:
+            if getattr(e, "code", 500) < 500 or attempt == 4: raise
+            time.sleep(20 * (attempt + 1))
 
 def city(name, url):
-    size = 50000
-    rows, page = [], get(f"{url}?$limit={size}&$order=:id")
+    size = 10000
+    if name == "Oakland":  # column names confirmed, so ask only for the two summary lines
+        url += "?" + urllib.parse.urlencode({"$where": "form_type='F460' AND line_item in('5','11')"}) + "&"
+    else:
+        url += "?"
+    rows, page = [], get(f"{url}$limit={size}&$order=:id")
     debug[name] = page[:5]
     rows += page
     while len(page) == size and len(rows) < 2_000_000:
-        page = get(f"{url}?$limit={size}&$order=:id&$offset={len(rows)}")
+        page = get(f"{url}$limit={size}&$order=:id&$offset={len(rows)}")
         rows += page
     keys = set().union(*(r.keys() for r in rows[:2000])) if rows else set()
     col = {k: next((n for n in names if n in keys), None) for k, names in NAMES.items()}
