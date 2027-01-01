@@ -142,3 +142,8 @@ try:  # State Controller city revenue and spending, governmental funds
     import cityfunds; cityfunds.main()
 except Exception as e:
     print(f"::warning::City funds failed: {e!r}")
+
+try:  # EDD WARN layoff notices
+    import warnnotices; warnnotices.main()
+except Exception as e:
+    print(f"::warning::WARN notices failed: {e!r}")
