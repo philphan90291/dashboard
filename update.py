@@ -227,3 +227,8 @@ try:  # Santa Clara County Sheriff incidents
     import sheriff; sheriff.main()
 except Exception as e:
     print(f"::warning::Sheriff incidents failed: {e!r}")
+
+try:  # Santa Clara County Medical Examiner-Coroner
+    import mec; mec.main()
+except Exception as e:
+    print(f"::warning::Medical examiner data failed: {e!r}")
