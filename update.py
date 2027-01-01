@@ -137,3 +137,8 @@ try:  # CDTFA taxable sales and local sales tax by city
     import salestax; salestax.main()
 except Exception as e:
     print(f"::warning::Sales tax failed: {e!r}")
+
+try:  # State Controller city revenue and spending, governmental funds
+    import cityfunds; cityfunds.main()
+except Exception as e:
+    print(f"::warning::City funds failed: {e!r}")

@@ -53,6 +53,9 @@ def taxable(data):
         if "A" not in q and len(parts) < 4: continue  # never show part of a year
         annual[key] = [None if any(p[i] is None for p in parts) else round(sum(p[i] for p in parts), 2) for i in range(3)]
     if not annual: raise RuntimeError(f"no full years found; fields: {sorted(data[0]) if data else 'no rows'}")
+    # CDTFA lists San Francisco, a city and county, only as a county
+    for (n, y) in list(annual):
+        if n.upper() == "SAN FRANCISCO COUNTY": annual.setdefault(("San Francisco", y), annual[(n, y)])
     years = sorted({y for _, y in annual})
     counties = {n for n, _ in annual if n.upper().endswith(" COUNTY")}
     names = sorted({n for n, _ in annual} - counties)
