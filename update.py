@@ -167,3 +167,8 @@ try:  # school district graduation and absenteeism rates from the Department of 
     import schools; schools.main()
 except Exception as e:
     print(f"::warning::Schools failed: {e!r}")
+
+try:  # homelessness measures from data.ca.gov
+    import homeless; homeless.main()
+except Exception as e:
+    print(f"::warning::Homelessness failed: {e!r}")
