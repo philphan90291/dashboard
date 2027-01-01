@@ -127,3 +127,8 @@ try:  # reported crime from the FBI
     import crime; crime.main()
 except Exception as e:
     print(f"::warning::Crime failed: {e!r}")
+
+try:  # HUD fair market rents and income limits
+    import hud; hud.main()
+except Exception as e:
+    print(f"::warning::HUD failed: {e!r}")

@@ -32,6 +32,14 @@ svg{width:100%;height:auto}svg text{fill:var(--mute);font-size:13px}polyline{fil
 <div class="scroll" id="t"></div>
 <p><small>Source: <a href="https://www.census.gov/construction/bps/">Census Bureau Building Permits Survey</a>. Counts new housing units authorized, including estimates for offices that did not report.</small></p>
 
+<h2>HUD Fair Market Rents</h2>
+<p><small>A federal benchmark used for housing vouchers: rent plus utilities at the 40th percentile. It is not the typical asking rent. Figures are for HUD fiscal years and for counties, not cities. HUD publishes no statewide or national figure here.</small></p>
+<label>Unit size <select id="size"></select></label><label>Compare with <select id="other"></select></label>
+<div id="f"></div><div class="scroll" id="ft"></div>
+<h2>Income limits for a family of four</h2>
+<div class="scroll" id="il"></div>
+<p><small>Source: <a href="https://www.huduser.gov/portal/datasets/fmr.html">HUD Fair Market Rents</a> and <a href="https://www.huduser.gov/portal/datasets/il.html">Income Limits</a>. This product uses the HUD User Data API but is not endorsed or certified by HUD User.</small></p>
+
 <h2>30-year mortgage rate</h2>
 <div id="r"></div>
 <p><small>Source: <a href="https://www.freddiemac.com/pmms">Freddie Mac, Primary Mortgage Market Survey</a>, national weekly average.</small></p>
@@ -105,5 +113,25 @@ fetch("housing.json",{cache:"no-store"}).then(r=>{if(!r.ok)throw 0;return r.json
   if(d.rates)chart($("r"),d.rates.labels,[{name:"30-year fixed",values:d.rates.series["30-year fixed"]}],v=>v.toFixed(2)+"%",false);
   else none("r");
 }).catch(()=>$("p").textContent="No data yet. Check the latest run under Actions in GitHub.");
+
+fetch("hud.json",{cache:"no-store"}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{
+  const years=Object.keys(d.rents).sort(),latest=years[years.length-1],now=d.rents[latest];
+  const cash=v=>v==null?"n/a":"$"+Math.round(v).toLocaleString("en-US");
+  const main=["San Francisco County","Alameda County","Santa Clara County"];
+  const bay=["Alameda","Contra Costa","Marin","Napa","San Francisco","San Mateo","Santa Clara","Solano","Sonoma"].map(n=>n+" County").filter(n=>now[n]);
+  const sizes=Object.keys(now[main[0]]);
+  sizes.forEach(s=>$("size").add(new Option(s,s)));$("size").value="2 bedrooms";
+  $("other").add(new Option("No other county",""));
+  Object.keys(now).sort().filter(n=>!main.includes(n)).forEach(n=>$("other").add(new Option(n,n)));
+  const draw=()=>{
+    const s=$("size").value,names=main.concat($("other").value||[]);
+    chart($("f"),years,names.map(n=>({name:n,values:years.map(y=>d.rents[y][n]?d.rents[y][n][s]:null)})),cash,false);
+    $("ft").innerHTML=`<table><tr><th>Bay Area county, ${latest}</th>${sizes.map(x=>`<th>${x}</th>`).join("")}</tr>`+
+      bay.map(n=>`<tr><td>${n}</td>${sizes.map(x=>`<td>${cash(now[n][x])}</td>`).join("")}</tr>`).join("")+"</table>";
+  };
+  $("size").onchange=$("other").onchange=draw;draw();
+  $("il").innerHTML=`<table><tr><th>County</th><th>Year</th><th>Median family income</th><th>Low (80%)</th><th>Very low (50%)</th><th>Extremely low (30%)</th></tr>`+
+    Object.entries(d.limits).map(([n,v])=>`<tr><td>${n}</td><td>${v.year}</td>${[v.median,v.low80,v.very50,v.extreme30].map(x=>`<td>${cash(x)}</td>`).join("")}</tr>`).join("")+"</table>";
+}).catch(()=>$("f").textContent="No HUD figures yet. They appear after the next successful update.");
 </script>
 </html>
