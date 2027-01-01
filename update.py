@@ -147,3 +147,8 @@ try:  # EDD WARN layoff notices
     import warnnotices; warnnotices.main()
 except Exception as e:
     print(f"::warning::WARN notices failed: {e!r}")
+
+try:  # Census rent burden
+    import rent; rent.main()
+except Exception as e:
+    print(f"::warning::Rent burden failed: {e!r}")
