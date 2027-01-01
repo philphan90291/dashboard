@@ -80,7 +80,9 @@ FILES.forEach(([file,heading],k)=>{
     all.filter(n=>!main.includes(n)).forEach(n=>q(".o").add(new Option(n,n)));
     const draw=()=>{
       const i=+q(".m").value,fmt=show[d.measures[i][1]],list=main.concat(q(".o").value||[]);
-      chart(q(".c"),d.labels,list.map(n=>({name:n,values:d.places[n][i]})),fmt,false);
+      // California's totals would flatten the cities, so counts chart the cities only; shares keep the state for comparison
+      const count=d.measures[i][1]==="n",drawn=count?list.filter(n=>!n.startsWith("California")):list;
+      chart(q(".c"),d.labels,drawn.map(n=>({name:n,values:d.places[n][i]})),count?num:fmt,count);
       const recent=d.labels.map((l,j)=>j).slice(-6);
       q(".t").innerHTML="<table><tr><th>Place</th>"+recent.map(j=>`<th>${when(d.labels[j])}</th>`).join("")+"</tr>"+
         list.map(n=>`<tr><td>${n}</td>${recent.map(j=>`<td>${fmt(d.places[n][i][j])}</td>`).join("")}</tr>`).join("")+"</table>";
