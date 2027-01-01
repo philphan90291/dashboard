@@ -22,6 +22,7 @@ jobs:
           BLS_KEY: ${{ secrets.BLS_KEY }}
           CENSUS_KEY: ${{ secrets.CENSUS_KEY }}
           FBI_KEY: ${{ secrets.FBI_KEY }}
+          HUD_KEY: ${{ secrets.HUD_KEY }}
       - run: python3 words.py
       - run: |
           git config user.name "data-bot"
