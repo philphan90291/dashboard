@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bay Area vital statistics</title>
+<style>
+:root{color-scheme:light dark;--bg:#fff;--ink:#17212b;--mute:#5d6975;--rule:#c9d0d6;--mark:#0b5c8c}
+@media(prefers-color-scheme:dark){:root{--bg:#121820;--ink:#e8edf1;--mute:#9aa7b3;--rule:#35414d;--mark:#7cc4ee}}
+body{background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif;max-width:52rem;margin:0 auto;padding:1.25rem}
+h1{font:700 2rem/1.1 Georgia,serif;border-bottom:4px solid var(--ink);padding-bottom:.5rem}
+select{font:inherit;padding:.4rem;max-width:100%}
+section{border-bottom:1px solid var(--rule);padding:1rem 0}
+h2{font:700 1.15rem Georgia,serif;margin:0 0 .5rem}
+dl{display:grid;grid-template-columns:repeat(3,1fr);gap:.75rem;margin:0}
+dt,small,p{color:var(--mute);font-size:.85rem}
+dd{margin:0;font-size:1.6rem;font-variant-numeric:tabular-nums}
+dd small{display:block}
+a{color:var(--mark)}
+svg{width:100%;height:auto;margin-top:.75rem}svg text{fill:var(--mute);font-size:13px}
+polyline{fill:none;stroke-width:2}
+.tip{position:absolute;top:0;background:var(--bg);color:var(--ink);border:1px solid var(--rule);padding:.35rem .6rem;font-size:.85rem;pointer-events:none;white-space:nowrap;font-variant-numeric:tabular-nums}
+.bars{position:relative;margin:.75rem 0}
+.bar{display:grid;grid-template-columns:11rem 1fr;gap:.5rem;align-items:center;font-size:.8rem;color:var(--mute);padding:2px 0;cursor:default}
+.bar i{display:block;height:.9rem;background:var(--rule)}
+.bar.on{color:var(--ink);font-weight:700}.bar.on i{background:var(--mark)}
+.bar:hover i{background:var(--ink)}
+</style>
+<h1>Bay Area vital statistics</h1>
+<p><a href="index.html"><strong>Back to the dashboard</strong></a></p>
+<p><a href="jobs.html">Jobs by county and city</a> · <a href="warn.html">Layoff notices</a> · <a href="housing.html">Housing</a> · <a href="rent.html">Rent burden</a> · <a href="people.html">Income and more</a> · <a href="congress.html">Congress</a> · <a href="legislature.html">State legislators</a> · <a href="elections.html">Elections</a> · <a href="money.html">Campaign money</a> · <a href="citymoney.html">City campaign money</a> · <a href="vc.html">Private capital</a> · <a href="pay.html">Public pay</a> · <a href="calls.html">SJ police calls</a> · <a href="sheriff.html">County sheriff</a> · <a href="mec.html">Medical examiner</a> · <a href="unhoused.html">Unhoused deaths</a> · <a href="permits.html">SJ permits</a> · <a href="traffic.html">Traffic deaths</a> · <a href="tests.html">Test scores</a> · <a href="overdose.html">Overdoses</a> · <a href="water.html">Water use</a> · <a href="bart.html">BART</a> · <a href="airports.html">Airports</a> · <a href="gdp.html">Economic output</a> · <a href="schools.html">Schools</a> · <a href="homeless.html">Homelessness</a> · <a href="rhna.html">Housing targets</a> · <a href="population.html">Population</a> · <a href="deaths.html">Deaths</a> · <a href="business.html">Businesses</a> · <a href="prices.html">Home price index</a> · <a href="solved.html">Crimes solved</a> · <a href="demographics.html">Demographics</a> · <a href="air.html">Air quality</a> · <a href="salestax.html">Sales tax</a> · <a href="cityfunds.html">City budgets</a> · <a href="countyfunds.html">County budgets</a> · <a href="crime.html">Crime</a> · <a href="words.html">Headline words</a></p>
+<label>Place <select id="pick"></select></label>
+<p id="status">Loading…</p>
+<main id="out"></main>
+<script>
+function when(l){
+  const m=/^(\d{4})-(\d\d)(?:-(\d\d))?$/.exec(l);
+  return m?new Date(+m[1],m[2]-1,+(m[3]||1)).toLocaleDateString("en-US",m[3]?{dateStyle:"long"}:{month:"long",year:"numeric"}):l;
+}
+// Point at a chart (or tap it) to read the figures for that date.
+function hover(box,pos,labels,series,width){
+  const svg=box.querySelector("svg"),mark=document.createElementNS("http://www.w3.org/2000/svg","g"),tip=document.createElement("div");
+  mark.setAttribute("pointer-events","none");svg.appendChild(mark);
+  tip.className="tip";tip.hidden=true;box.appendChild(tip);box.style.position="relative";svg.style.touchAction="pan-y";
+  svg.onpointermove=svg.onpointerdown=e=>{
+    const r=svg.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*width;
+    let i=0;pos.forEach((p,k)=>{if(Math.abs(p-x)<Math.abs(pos[i]-x))i=k});
+    mark.innerHTML=`<line x1="${pos[i]}" x2="${pos[i]}" y1="20" y2="220" stroke="var(--ink)" stroke-width="1"/>`+
+      series.map(s=>s.y(i)==null?"":`<circle cx="${pos[i]}" cy="${s.y(i)}" r="4" fill="${s.color}"/>`).join("");
+    tip.innerHTML=`<b>${when(labels[i])}</b>`+series.map(s=>`<br><span style="color:${s.color}">●</span> ${s.name}: ${s.text(i)}`).join("");
+    tip.style.left=pos[i]>width/2?"0":"auto";tip.style.right=pos[i]>width/2?"auto":"0";tip.hidden=false;
+  };
+  svg.onpointerleave=e=>{if(e.pointerType==="mouse"){tip.hidden=true;mark.innerHTML=""}};
+}
+const $=id=>document.getElementById(id);
+const fmt=(v,u)=>u==="%"?v.toFixed(1)+"%":(u==="$"?"$":"")+v.toLocaleString("en-US");
+fetch("data.json",{cache:"no-store"}).then(r=>r.json()).then(d=>{
+  for(const [id,n] of Object.entries(d.places)) if(id!=="ca"&&id!=="us") $("pick").add(new Option(n,id));
+  $("pick").value="c001";
+  $("status").textContent="Data last changed "+new Date(d.changed).toLocaleDateString("en-US",{dateStyle:"long"})+
+    (d.errors.length?". Could not refresh: "+d.errors.join(", ")+". Older figures are shown where available.":".");
+  let pending=[];
+  const chart=(m,ids)=>{
+    const colors=["var(--mark)","#c2571a","#7a8691"], t=s=>+s.slice(0,4)+(s.slice(5)-1)/12;
+    const lines=ids.map((id,i)=>({id,c:colors[i],p:(m.history[id]||[]).map(([a,v])=>[t(a),v])})).filter(l=>l.p.length);
+    if(!lines.length) return "";
+    const all=lines.flatMap(l=>l.p), xs=all.map(a=>a[0]), ys=all.map(a=>a[1]);
+    const x0=Math.min(...xs), x1=Math.max(...xs), y0=Math.min(0,...ys), y1=Math.ceil(Math.max(...ys))||1;
+    const X=v=>40+(v-x0)/(x1-x0||1)*550, Y=v=>220-(v-y0)/(y1-y0)*200;
+    let g="";
+    for(let k=0;k<=4;k++){const v=y0+(y1-y0)*k/4;
+      g+=`<line x1="40" x2="590" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--rule)"/><text x="0" y="${Y(v)+4}">${+v.toFixed(1)}%</text>`}
+    for(let yr=Math.ceil(x0);yr<=x1;yr+=2) g+=`<text x="${X(yr)}" y="240" text-anchor="middle">${yr}</text>`;
+    const dates=[...new Set(lines.flatMap(l=>m.history[l.id].map(h=>h[0])))].sort();
+    pending.push(box=>hover(box,dates.map(a=>X(t(a))),dates,lines.map(l=>{const by=new Map(m.history[l.id]);return {
+      name:d.places[l.id],color:l.c,y:i=>by.has(dates[i])?Y(by.get(dates[i])):null,
+      text:i=>by.has(dates[i])?by.get(dates[i]).toFixed(1)+"%":"n/a"}}),610));
+    return `<div class="hv"><svg viewBox="0 0 610 248" role="img" aria-label="${m.label} over time">${g}`+
+      lines.map(l=>`<polyline stroke="${l.c}" points="${l.p.map(([a,v])=>X(a)+","+Y(v)).join(" ")}"/>`).join("")+
+      `</svg><small>${lines.map(l=>`<span style="color:${l.c}">━</span> ${d.places[l.id]}`).join(" &nbsp; ")}</small></div>`;
+  };
+  // Figures with a single date get a bar for each place.
+  const bars=m=>{
+    const rows=Object.keys(d.places).filter(id=>m.values[id]&&!(m.label==="Population"&&(id==="ca"||id==="us")));
+    const top=Math.max(...rows.map(id=>m.values[id].v))||1;
+    return `<div class="bars">`+rows.map(id=>`<div class="bar${id===$("pick").value?" on":""}" data-tip="<b>${d.places[id]}</b><br>${fmt(m.values[id].v,m.unit)} (${m.values[id].when})">`+
+      `<span>${d.places[id]}</span><span><i style="width:${m.values[id].v/top*100}%"></i></span></div>`).join("")+`<div class="tip" hidden></div></div>`;
+  };
+  const readBars=box=>{
+    const tip=box.querySelector(".tip");
+    box.querySelectorAll(".bar").forEach(row=>{
+      row.onpointerenter=row.onpointerdown=()=>{tip.innerHTML=row.dataset.tip;tip.style.right="0";tip.style.top=row.offsetTop+"px";tip.hidden=false};
+    });
+    box.onpointerleave=e=>{if(e.pointerType==="mouse")tip.hidden=true};
+  };
+  const draw=()=>{
+    pending=[];
+    $("out").innerHTML=Object.values(d.metrics).map(m=>`<section><h2>${m.label}</h2><dl>`+
+      [$("pick").value,"ca","us"].map(id=>{const x=m.values[id];
+        const c=x&&x.chg!=null?`, ${x.chg>0?"+":""}${x.chg} pts from a year earlier`:"";
+        return `<div><dt>${d.places[id]}</dt><dd>${x?fmt(x.v,m.unit):"n/a"}<small>${x?x.when+c:""}</small></dd></div>`}).join("")+
+      `</dl>`+(m.history?chart(m,[$("pick").value,"ca","us"]):bars(m))+`<small>Source: <a href="${m.url}">${m.source}</a></small></section>`).join("");
+    document.querySelectorAll(".hv").forEach((box,i)=>pending[i](box));
+    document.querySelectorAll(".bars").forEach(readBars);
+  };
+  $("pick").onchange=draw; draw();
+}).catch(()=>$("status").textContent="No data yet. Run the “Update data” action in GitHub.");
+</script>
+</html>
