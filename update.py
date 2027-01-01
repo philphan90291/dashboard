@@ -157,3 +157,8 @@ try:  # Census income, poverty, home values, education and more
     import people; people.main()
 except Exception as e:
     print(f"::warning::Census profile failed: {e!r}")
+
+try:  # California's House members from the Clerk of the House
+    import congress; congress.main()
+except Exception as e:
+    print(f"::warning::Congress failed: {e!r}")

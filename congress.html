@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>California in the U.S. House</title>
+<style>
+:root{color-scheme:light dark;--bg:#fff;--ink:#17212b;--mute:#5d6975;--rule:#c9d0d6}
+@media(prefers-color-scheme:dark){:root{--bg:#121820;--ink:#e8edf1;--mute:#9aa7b3;--rule:#35414d}}
+body{background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif;max-width:56rem;margin:0 auto;padding:1.25rem}
+h1,h2{font-family:Georgia,serif;line-height:1.15}h1{border-bottom:4px solid var(--ink);padding-bottom:.5rem}
+h2{border-top:1px solid var(--ink);padding-top:.75rem;margin-top:2.5rem}
+label{display:inline-block;margin:0 1rem .75rem 0}select,button{font:inherit;padding:.4rem;max-width:100%}
+a{color:inherit}small{color:var(--mute)}.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+td,th{border-bottom:1px solid var(--rule);padding:.35rem .5rem;text-align:right}td:first-child,th:first-child{text-align:left}
+svg{width:100%;height:auto}svg text{fill:var(--mute);font-size:13px}polyline{fill:none;stroke-width:2}
+.tip{position:absolute;top:0;background:var(--bg);color:var(--ink);border:1px solid var(--rule);padding:.35rem .6rem;font-size:.85rem;pointer-events:none;white-space:nowrap;font-variant-numeric:tabular-nums}
+</style>
+<p><a href="index.html">Back to dashboard</a></p>
+<h1>California in the U.S. House</h1>
+
+<p id="sum"></p>
+<label>Search name, town, district or committee <input id="q" type="search" style="font:inherit;padding:.4rem"></label>
+<div class="scroll" id="t"></div>
+<p><small>Town is the member's listed hometown, not the whole district. Find your district at <a href="https://www.house.gov/representatives/find-your-representative">house.gov</a>.</small></p>
+<p><small>Source: <a href="https://clerk.house.gov/">Office of the Clerk, U.S. House of Representatives, member data</a>.</small></p>
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s||"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const PARTY={D:"Democrat",R:"Republican",I:"Independent"};
+fetch("congress.json",{cache:"no-store"}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{
+  const count=p=>d.members.filter(m=>m.name&&m.party===p).length,empty=d.members.filter(m=>!m.name).length;
+  $("sum").textContent=`Congress number ${d.congress}. Clerk's list dated ${d.published}. California: ${count("D")} Democrats, ${count("R")} Republicans, ${count("I")} independents, ${empty} vacant.`;
+  const draw=()=>{
+    const q=$("q").value.trim().toLowerCase();
+    const list=d.members.filter(m=>!q||`district ${m.district} ${m.name} ${m.town} ${m.committees.join(" ")}`.toLowerCase().includes(q));
+    $("t").innerHTML=list.length?"<table><tr><th>District</th><th>Member</th><th>Party</th><th>Town</th><th>Committees</th><th>Washington phone</th></tr>"+
+      list.map(m=>`<tr><td>${m.district}</td><td>${m.name?`<a href="https://bioguide.congress.gov/search/bio/${esc(m.id)}">${esc(m.name)}</a>`:"Vacant"}</td><td>${esc(PARTY[m.party]||m.party)}</td><td>${esc(m.town)}</td><td>${m.committees.map(esc).join("<br>")}</td><td>${esc(m.phone)}</td></tr>`).join("")+"</table>":"No members match.";
+  };
+  $("q").oninput=draw;draw();
+}).catch(()=>$("sum").textContent="No data yet. It appears after the next successful update.");
+</script>
+</html>
