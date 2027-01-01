@@ -1,9 +1,11 @@
-"""Governmental-fund revenue and spending for California cities, from the State Controller's open data."""
+"""Governmental-fund revenue and spending for California cities and counties, from the State Controller's open data."""
 import json, re, time, urllib.parse, urllib.request, urllib.error
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 
 BASE = "https://bythenumbers.sco.ca.gov/resource/"
-SETS = {"revenue": "rrtv-rsj9", "spending": "ju3w-4gxp"}
+SETS = {"cityfunds": {"revenue": "rrtv-rsj9", "spending": "ju3w-4gxp"},
+        "countyfunds": {"revenue": "emxv-k8xv", "spending": "uctr-c2j8"}}
+COUNTIES = ("Santa Clara", "Alameda", "San Mateo")
 # Funds that run like businesses or hold other people's money are not governmental funds
 NOT_GOVERNMENTAL = re.compile("enterprise|internal service|conduit|fiduciary", re.I)
 # SCO's published governmental-fund revenues for 2022-23, used to check our adding up
@@ -24,27 +26,30 @@ def fetch(resource, params):
             time.sleep(wait)
 
 def grouped(resource):
-    def pages(value):
-        out = []
-        while True:
-            page = fetch(resource, {
-                "$select": f"entity_name,fiscal_year,category,sum({value}) AS total,max(estimated_population) AS people",
-                "$group": "entity_name,fiscal_year,category", "$order": "entity_name,fiscal_year,category",
-                "$limit": 50000, "$offset": len(out)})
-            out += page
-            if len(page) < 50000: return out
-    try: return pages("value")
-    except RuntimeError as e:
-        if "400" not in str(e): raise
-        return pages("value::number")  # in case the amounts are stored as text
+    """Totals by place, year and fund. One year per request, because all years at once is a very big question."""
+    # the columns may be stored as numbers or as text, so try each way of asking
+    ways, out = [(w, v) for w in ("fiscal_year={}", "fiscal_year='{}'") for v in ("value", "value::number")], []
+    for year in range(2003, date.today().year + 1):
+        for i, (where, value) in enumerate(ways):
+            try:
+                page = fetch(resource, {
+                    "$select": f"entity_name,fiscal_year,category,sum({value}) AS total,max(estimated_population) AS people",
+                    "$where": where.format(year), "$group": "entity_name,fiscal_year,category", "$limit": 50000})
+                break
+            except RuntimeError as e:
+                if "400" not in str(e) or i == len(ways) - 1: raise
+        if page: ways = [(where, value)]
+        if len(page) == 50000: raise RuntimeError(f"{resource}: too many rows for {year}")
+        out += page
+    return out
 
-def build(rows):
+def build(rows, watch):
     money, people, categories = {}, {}, {}
     for r in rows:
-        name, year, cat = r["entity_name"].strip(), str(r["fiscal_year"])[:4], r.get("category") or ""
+        name, year, cat = re.sub(r"\s+County$", "", r["entity_name"].strip()), str(r["fiscal_year"])[:4], r.get("category") or ""
         amount = float(r.get("total") or 0)
         kept = not NOT_GOVERNMENTAL.search(cat)
-        if year == "2023" and name in PUBLISHED: categories.setdefault(name, {})[cat] = round(amount)
+        if year == "2023" and name in watch: categories.setdefault(name, {})[cat] = round(amount)
         if r.get("people"): people[(name, year)] = float(r["people"])
         if kept: money[(name, year)] = money.get((name, year), 0) + amount
     if not money: raise RuntimeError("no rows found")
@@ -62,23 +67,27 @@ def build(rows):
             "statepercapita": [s[1] for s in states], "reporting": [s[2] for s in states],
             "categories2023": categories}
 
-def main():
-    try: old = json.load(open("cityfunds.json"))
+def update(file, datasets, watch):
+    try: old = json.load(open(file + ".json"))
     except (OSError, ValueError): old = {}
-    new = {k: old[k] for k in SETS if k in old}
-    for key, resource in SETS.items():
-        try: new[key] = build(grouped(resource))
+    new = {k: old[k] for k in datasets if k in old}
+    for key, resource in datasets.items():
+        try: new[key] = build(grouped(resource), watch)
         except Exception as e:
-            print(f"::warning::State Controller city {key} failed: {e!r}")
+            print(f"::warning::State Controller {file} {key} failed: {e!r}")
     rev = new.get("revenue")
-    if rev and "2023" in rev["labels"]:
+    if file == "cityfunds" and rev and "2023" in rev["labels"]:
         i = rev["labels"].index("2023")
         for city, published in PUBLISHED.items():
             ours = (rev["cities"].get(city) or {i: None})[i]
             if not ours or abs(ours / published - 1) > 0.01:
                 print(f"::warning::City funds check: {city} 2022-23 adds to {ours}, the Controller published {published}")
     if any(new.get(k) != old.get(k) for k in new):
-        json.dump({"changed": datetime.now(timezone.utc).isoformat(), **new}, open("cityfunds.json", "w"))
-        print("City funds: saved " + ", ".join(f"{k} to {v['labels'][-1]}" for k, v in new.items()))
+        json.dump({"changed": datetime.now(timezone.utc).isoformat(), **new}, open(file + ".json", "w"))
+        print(f"{file}: saved " + ", ".join(f"{k} to {v['labels'][-1]}" for k, v in new.items()))
     else:
-        print("No new city funds data")
+        print(f"{file}: no new data")
+
+def main():
+    for file, datasets in SETS.items():
+        update(file, datasets, PUBLISHED if file == "cityfunds" else COUNTIES)
