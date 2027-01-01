@@ -23,6 +23,7 @@ jobs:
           CENSUS_KEY: ${{ secrets.CENSUS_KEY }}
           FBI_KEY: ${{ secrets.FBI_KEY }}
           HUD_KEY: ${{ secrets.HUD_KEY }}
+          BEA_KEY: ${{ secrets.BEA_KEY }}
           SEC_CONTACT: ${{ secrets.SEC_CONTACT }}
       - run: python3 words.py
       - run: |
