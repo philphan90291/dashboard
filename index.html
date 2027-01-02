@@ -100,8 +100,8 @@ header .in{padding-block:.8rem;justify-content:space-between}header a{font-size:
 .dpanel .dswatch{width:10px;height:10px;display:inline-block;border-radius:50%;margin-right:6px;background:var(--series)}
 #dcaption{font-size:13px;color:var(--mute);margin:12px 0}
 #dplot{margin:0 0 20px;min-width:0}
-.dgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));gap:16px}
-.dgrid section{min-width:0;position:relative;border-top:1px solid var(--rule);padding-top:9px;font-size:14px}
+.dpanels{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));gap:16px}
+.dpanels section{min-width:0;position:relative;border-top:1px solid var(--rule);padding-top:9px;font-size:14px}
 #dplot{position:relative;touch-action:pan-y}
 #dplot svg{display:block;overflow:visible}
 #dplot text{fill:var(--mute);font:12px system-ui}
@@ -110,6 +110,7 @@ header .in{padding-block:.8rem;justify-content:space-between}header a{font-size:
 .dpanel td:first-child,.dpanel th:first-child{min-width:0}
 .dpanel td small{margin-top:2px}
 .dpanel tr:first-child td{font-weight:bold;background:var(--wash)}
+.dpanel .dcoverage{margin:0 0 12px;padding:8px 0;border-bottom:1px solid var(--rule)}
 .dpanel details{margin-top:14px;color:var(--mute);font-size:14px}
 .dpanel summary{cursor:pointer;font-weight:600}
 .dpanel a,.dtop a{color:var(--accent);text-underline-offset:3px}
@@ -142,7 +143,7 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const MON="Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ");
 const BAY=["Alameda","Contra Costa","Marin","Napa","San Francisco","San Mateo","Santa Clara","Solano","Sonoma"].map(c=>c+" County");
-const KEY_CITIES=["San Jose","Oakland","San Francisco"], KEY_COUNTIES=["Santa Clara County","San Mateo County","Alameda County","Contra Costa County"];
+const KEY_CITIES=["San Jose","Oakland","San Francisco"], KEY_COUNTIES=["Santa Clara County",...BAY.filter(n=>n!=="Santa Clara County")];
 const CA="California", US="United States", REGION="Bay Area";
 const STATE_NAMES="Alabama,Alaska,Arizona,Arkansas,California,Colorado,Connecticut,Delaware,District of Columbia,Florida,Georgia,Hawaii,Idaho,Illinois,Indiana,Iowa,Kansas,Kentucky,Louisiana,Maine,Maryland,Massachusetts,Michigan,Minnesota,Mississippi,Missouri,Montana,Nebraska,Nevada,New Hampshire,New Jersey,New Mexico,New York,North Carolina,North Dakota,Ohio,Oklahoma,Oregon,Pennsylvania,Rhode Island,South Carolina,South Dakota,Tennessee,Texas,Utah,Vermont,Virginia,Washington,West Virginia,Wisconsin,Wyoming".split(",");
 const D={},PLACES={};
@@ -161,8 +162,8 @@ const rolling=(s,n=12)=>{const out=[];for(let i=n-1;i<s.length;i++){if(Math.abs(
 const kind=n=>n===REGION?"region":n===US?"nation":STATE_NAMES.includes(n)?"state":PLACES[n]?PLACES[n].kind:null;
 const countyOf=n=>kind(n)==="county"?n:PLACES[n]&&PLACES[n].county;
 const SJM="San Jose-Sunnyvale-Santa Clara MSA",SFM="San Francisco-San Mateo-Redwood City MD",OKM="Oakland-Fremont-Berkeley MD";
-const AREA={"Santa Clara County":SJM,"San Francisco County":SFM,"San Mateo County":SFM,"Alameda County":OKM,"Contra Costa County":OKM};
-const METRO={"Santa Clara County":"San Jose metro","San Francisco County":"San Francisco metro","San Mateo County":"San Francisco metro","Alameda County":"Oakland metro","Contra Costa County":"Oakland metro"};
+const AREA={"Santa Clara County":SJM,"San Francisco County":SFM,"San Mateo County":SFM,"Alameda County":OKM,"Contra Costa County":OKM,"Marin County":"San Rafael MD","Solano County":"Vallejo MSA","Napa County":"Napa MSA","Sonoma County":"Santa Rosa-Petaluma MSA"};
+const METRO={"Santa Clara County":"San Jose metro","San Francisco County":"San Francisco metro","San Mateo County":"San Francisco metro","Alameda County":"Oakland metro","Contra Costa County":"Oakland metro","Marin County":"San Rafael metro","Napa County":"Napa metro","Solano County":"Vallejo metro","Sonoma County":"Santa Rosa metro"};
 const STATIONS={"San Francisco":["Embarcadero","Montgomery","Powell","Civic Center","16th St. Mission","24th St. Mission","Glen Park","Balboa Park"],
  Oakland:["19th St. Oakland","12th St. Oakland","Lake Merritt","Fruitvale","Coliseum","MacArthur","Rockridge","West Oakland","Oakland airport"],"San Jose":["Berryessa/North San Jose"],Berkeley:["Downtown Berkeley","North Berkeley","Ashby"],Fremont:["Fremont","Warm Springs"]};
 const AIRPORT={"San Francisco":"San Francisco (SFO)",Oakland:"Oakland (OAK)","San Jose":"San Jose (SJC)","San Francisco County":"San Francisco (SFO)"};
@@ -281,7 +282,8 @@ add({id:"calls",title:"Police calls for service, past 12 months",unit:"n",freq:0
 for(const [id,file,key,title,lag,mat] of [["meall","mec","All records","Deaths reported to the medical examiner, past 12 months",0,10],["fent","mec","Cause of death mentions fentanyl","Medical examiner deaths mentioning fentanyl, past 12 months",2,15],["unhoused","unhoused","All records","Deaths of unhoused people, past 12 months",0,15]])
   add({id,title,unit:"n",freq:0,topic:id==="unhoused"?"Homelessness":"Health",events:1,mat:{pct:mat},note:lag?"The newest two months are left out while cases are open.":"",
     get(n){const f=D[file];if(!f||n!=="Santa Clara County"&&!(kind(n)==="city"&&countyOf(n)==="Santa Clara County"))return null;let s=done(zip(f.labels,f.offenses[key]),f.changed);if(lag)s=s.slice(0,-lag);return got(rolling(s),"Santa Clara County",{src:SRC.mec})}});
-const deaths12=n=>{const s=tab("deaths_recent",n,0);return s?rolling(s.slice(0,-3)):null};
+// Some CDPH snapshots truncate only this county name. Prefer a corrected row.
+const deaths12=n=>{const s=tab("deaths_recent",n,0)||(n==="San Francisco County"?tab("deaths_recent","San Francisc County",0):null);return s?rolling(s.slice(0,-3)):null};
 add({id:"deaths12",title:"Deaths from all causes, past 12 months",unit:"n",freq:1,topic:"Health",events:1,mat:{pct:8},note:"Provisional. The newest three months are left out.",
   get(n){if(n===REGION)return got(sumRegion(deaths12),n,{src:SRC.cdph});if(kind(n)==="city"){const c=countyOf(n);return got(deaths12(c),c,{src:SRC.cdph})}return got(deaths12(n),n,{src:SRC.cdph})}});
 add({id:"deathsy",title:"Deaths from all causes, calendar year",unit:"n",freq:3,topic:"Health",events:1,mat:{pct:8},
@@ -296,6 +298,43 @@ add({id:"air",title:"Airline passengers departing, past 12 months",unit:"n",freq
   get(n){const a=AIRPORT[n],s=a&&tab("airports",a,0);return s?got(rolling(s),a,{src:SRC.air}):null}});
 add({id:"water",title:"Home water use, gallons per person per day",unit:"n",freq:1,topic:"Environment",mat:{pct:10},
   get(n){const u={"San Jose":"San Jose Water Company","Oakland":"East Bay Municipal Utility District","San Francisco":"San Francisco Public Utilities Commission"}[n],s=u&&tab("water",u,0);return s?got(s,u,{src:["State Water Resources Control Board","https://www.waterboards.ca.gov/water_issues/programs/conservation_portal/"]}):null}});
+
+// Shared series use the same definitions for every place. Keep coverage on the
+// returned record so the desk, exports and comparison tables can label proxies.
+for(const [code,title] of Object.entries({HOM:"Homicide",RPE:"Rape",ROB:"Robbery",ASS:"Aggravated assault",BUR:"Burglary",LAR:"Larceny theft",MVT:"Motor vehicle theft"}))
+  crime("fbi"+code,code,title+" rate per 100,000 (FBI)");
+for(const [id,i,title] of [["injuries",1,"People injured in traffic crashes"],["crashes",2,"Traffic crashes recorded"]]){
+  add({id,title,unit:"n",freq:3,topic:"Safety",events:1,mat:{pct:15},note:BYID.traffic.note,
+    get(n){const one=x=>tab("traffic",x,i)?.filter(p=>p.t<+D.traffic.changed.slice(0,4)-1);
+      return got(n===REGION?sumRegion(one):one(n),n,{src:SRC.ccrs})}});
+}
+add({id:"hclear",title:"Homicides cleared",unit:"%",freq:3,topic:"Safety",mat:{pts:5},
+  note:"Clearances in a year may involve cases from earlier years. Small counts can produce large swings.",
+  get(n){return got(tab("solved",solvedName(n),4),n,{src:SRC.doj})}});
+
+const sectorNames=["All jobs","Construction","Education and Health Services","Financial Activities","Government","Information","Leisure and Hospitality","Manufacturing","Other Services","Professional and Business Services","Trade, Transportation, and Utilities"];
+for(const [i,key] of sectorNames.entries())for(const column of [0,1]){
+  if(!i&&column)continue; // overall weekly wage already available
+  const title=(column?"Weekly wage":"Jobs")+(i?" · "+key:" · all industries");
+  add({id:(column?"pay":"qjobs")+i,title,unit:column?"$":"n",freq:2,topic:column?"Industry pay":"Industry employment",mat:{pct:5},
+    note:"Quarterly county series from California EDD. Industry groups may be broader than those in the monthly payroll survey. Missing observations are omitted.",
+    get(n){const c=countyOf(n),a=D.wages?.areas[c]?.[key]?.[column];
+      return a?got(zip(D.wages.quarters,a),c,{src:SRC.edd}):null}});
+}
+
+const cocIds={"Santa Clara":500,"San Francisco":501,Alameda:502,Sonoma:504,"Contra Costa":505,Marin:507,"San Mateo":512,Napa:517,Solano:518};
+const cocSource=["Cal ICH, System Performance Measures","https://data.ca.gov/dataset/ca-system-performance-measures-statewide-and-by-coc"];
+for(const [key,title] of Object.entries({"PIT Count":"People experiencing homelessness on one night",M1b:"People unsheltered on one night",M1a:"People using homelessness services",M2:"People newly recorded as homeless",M3:"Moves to permanent housing",M4:"Average days homeless",M5:"Return to homelessness within six months of permanent housing",M6:"Successful street outreach placements"})){
+  const point=key==="PIT Count"||key==="M1b";
+  add({id:key==="PIT Count"?"pit":"coc"+key,title,unit:key==="M5"?"%":"n",freq:3,topic:"Homelessness",mat:{pct:10},noalert:1,
+    note:"Coverage is the local Continuum of Care (CoC). "+(point?"One-night counts omit 2021 because of collection irregularities.":"Service records may miss people who did not use services."),
+    get(n){const c=countyOf(n),code=c&&cocIds[c.replace(/ County$/,"")],f=D.homeless,a=f?.metrics[key];
+      if(!a||!code)return null;
+      const geo=Object.keys(a).find(k=>k.startsWith("CA-"+code+" "));
+      if(!geo)return null;
+      const s=zip(f.labels,a[geo]).filter(p=>!point||p.l!=="2021");
+      return got(key==="M5"?s.map(p=>({...p,v:p.v*100})):s,geo,{src:cocSource})}});
+}
 
 const wageAt=(n,i)=>{const f=D.wages,a=f&&f.areas[n];return a&&a["All jobs"]?zip(f.quarters,a["All jobs"][i]):null};
 add({id:"wage",title:"Average weekly wage",unit:"$",freq:2,topic:"Jobs",mat:{pct:5},note:"Bonuses and stock pay can swing one quarter.",
@@ -315,9 +354,10 @@ add({id:"salestax",title:"Taxable sales per resident",unit:"$",freq:3,topic:"Eco
 for(const [id,title,mat] of [["biz","Business establishments",3],["bizjobs","Jobs at private businesses",3]])
   add({id,title,unit:"n",freq:3,topic:"Economy",mat:{pct:mat},get(n){return got(tab("business",n,id==="biz"?0:1),n,{src:SRC.cbp})}});
 for(const [id,file,part,title] of [["spend","cityfunds","spending","City spending per resident"],["revenue","cityfunds","revenue","City revenue per resident"],["cspend","countyfunds","spending","County government spending per resident"],["crevenue","countyfunds","revenue","County government revenue per resident"]])
-  add({id,title,unit:"$",freq:3,topic:"Government",mat:{pct:8},note:"San Francisco is both city and county, so it covers more services.",
-    get(n){const f=D[file];if(!f)return null;const s=f[part],county=file==="countyfunds";
-      if(county!==(kind(n)==="county")&&n!==CA)return null;const v=n===CA?s.statepercapita:s.percapita[county?n.replace(/ County$/,""):n];return v?got(zip(s.labels,v),n,{src:SRC.sco}):null}});
+  add({id,title,unit:"$",freq:3,topic:"Government",mat:{pct:8},note:"San Francisco reports combined city and county finances in the city file. Its totals include both sets of services.",
+    get(n){const county=file==="countyfunds",joint=county&&n==="San Francisco County";
+      const f=D[joint?"cityfunds":file];if(!f)return null;const s=f[part];
+      if(county!==(kind(n)==="county")&&n!==CA)return null;const v=n===CA?s.statepercapita:s.percapita[county?n.replace(/ County$/,""):n];return v?got(zip(s.labels,v),joint?"San Francisco City and County":n,{src:SRC.sco}):null}});
 for(const [i,id,title] of [[0,"english","Students meeting English standard"],[1,"math","Students meeting math standard"]])
   add({id,title,unit:"%",freq:3,topic:"Schools",mat:{pts:2},note:"County-wide figure.",get(n){const c=kind(n)==="city"?countyOf(n):n,s=c&&tab("tests",c,i);return s?got(s,c,{src:SRC.cde}):null}});
 for(const [i,id,title] of [[0,"aqi","Median air quality index (lower is cleaner)"],[1,"baddays","Days of unhealthy air"]])
@@ -371,7 +411,8 @@ const delta=(m,c)=>{const days=m.id==="baddays",t=Math.abs(c).toFixed(m.id==="mo
 const srcLink=r=>`<a href="${r.src[1]}" target="_blank" rel="noopener">${esc(r.src[0])}</a>`;
 const flag=s=>`<span class="flag ${s.k==="alert"?"alert":s.k==="watch"?"":"quiet"}">${s.text}</span>`;
 const SHORT={[SJM]:"San Jose metro",[SFM]:"San Francisco metro",[OKM]:"Oakland metro","San Jose (SJC)":"SJC airport","Oakland (OAK)":"OAK airport","San Francisco (SFO)":"SFO airport"};
-const short=g=>SHORT[g]||g;
+const cocNames=Object.fromEntries(Object.entries(cocIds).map(([n,id])=>["CA-"+id,n+" CoC"]));
+const short=g=>SHORT[g]||cocNames[g?.slice(0,6)]||g;
 const pagehref=n=>"#/place/"+encodeURIComponent(n);
 const CITIES=["San Jose","Oakland","San Francisco","Santa Clara"],COUNTIES=KEY_COUNTIES,BENCH=[REGION,CA,US];
 const KEYPLACES=[...CITIES,...COUNTIES];
@@ -383,7 +424,7 @@ const arrow=c=>Math.abs(c)<.05?"":c>0?"▲ ":"▼ ";
 const isNews=(m,r)=>periodEnd(m,r.s[r.s.length-1])>=NEWS_FROM+.04;
 const NAMES_SHORT={unemp:"Unemployment rate",employed:"Employed residents",jobs:"Payroll jobs",info:"Information jobs",prof:"Professional and tech jobs",constr:"Construction jobs",leisure:"Leisure and hospitality jobs",permits12:"Homes permitted, 12 months",mortgage:"30-year mortgage rate",hpi:"Home price index",bart:"BART weekday entries",air:"Airport passengers, 12 months",calls:"Police calls, 12 months",meall:"Medical examiner deaths, 12 months",fent:"Fentanyl-related deaths, 12 months",unhoused:"Deaths of unhoused people, 12 months",deaths12:"All deaths, 12 months",overdose:"Overdose deaths, 12 months",water:"Home water use",wage:"Average weekly wage",vcd:"Private capital raised, 4 quarters",vcn:"Private capital filings, 4 quarters"};
 const nm=m=>NAMES_SHORT[m.id]||m.title;
-const GROUPS=[["Jobs and pay",["unemp","employed","jobs","constr","prof","info","leisure","wage"]],["Housing and building",["permits12","hpi","mortgage"]],["Safety and health",["calls","fent","unhoused","overdose","deaths12","meall"]],["Economy and movement",["vcd","vcn","bart","air","water"]]];
+const GROUPS=[["Jobs and pay",["unemp","employed","jobs","constr","prof","info","leisure","wage"]],["Quarterly jobs and wages",M.filter(m=>m.topic==="Industry employment"||m.topic==="Industry pay").map(m=>m.id)],["Housing and building",["permits12","hpi","mortgage"]],["Safety and health",["calls","fent","unhoused","overdose","deaths12","meall"]],["Economy and movement",["vcd","vcn","bart","air","water"]]];
 
 // how many periods in a row the year-over-year change has pointed the same way
 function streak(m,r){if(m.freq<1)return 0;const step=m.freq===2?.25:1/12,s=r.s;let t=s[s.length-1].t,n=0,sign=0;
@@ -403,7 +444,7 @@ function sparkHover(e){const el=e.target.closest&&e.target.closest("[data-sp]"),
   tip.style.left=Math.max(4,Math.min(innerWidth-tip.offsetWidth-4,cx+12))+"px";tip.style.top=(b.top-tip.offsetHeight-6)+"px"}
 
 // ---- charts
-const COL=i=>`var(--c${i%8})`;
+const COL=i=>i<8?`var(--c${i})`:dColors[i%dColors.length];
 const keys=lines=>'<div class="key">'+lines.map(l=>`<span><i style="background:${l.color}"></i>${esc(l.name)}</span>`).join("")+"</div>";
 function draw(el,lines,f,W,H){
   const all=lines.flatMap(l=>l.s);if(!all.length){el.textContent="Not enough history.";return}
@@ -528,7 +569,7 @@ let board="cities";
 function briefing(){
   const page=$("page"),list=signals([...KEYPLACES,REGION,CA]),strong=list.filter(g=>g.level!=="untested"),weak=list.filter(g=>g.level==="untested");
   const local=strong.filter(g=>!g.m.national),national=strong.filter(g=>g.m.national);
-  page.innerHTML=`<h1>Situation briefing</h1><p class="sub">San Jose, Oakland, San Francisco, Santa Clara and the four core counties. Monthly and quarterly figures against the same period a year earlier. Only changes ending in ${NEWS_TEXT} or later count as news.</p>
+  page.innerHTML=`<h1>Situation briefing</h1><p class="sub">San Jose, Oakland, San Francisco, Santa Clara and all nine Bay Area counties. Monthly and quarterly figures against the same period a year earlier. Only changes ending in ${NEWS_TEXT} or later count as news.</p>
   <h2>Direction across the region</h2><p class="sub">How many places moved the same way. Select a tile to compare them.</p><div class="tiles heads">${breadth()}</div>
   <h2>Signals</h2><p class="sub">Changes that are large enough to matter and unusual compared with that series' own past. Strongest first.</p>
   ${local.map(signalCard).join("")||'<div class="card">No local change ending in this window is unusual for its history.</div>'}
@@ -561,7 +602,7 @@ function yearly(places,years,get){
 // ---- comparison pages
 const COMPARE={
  cities:{title:"Compare cities",def:[...CITIES,...BENCH],options:()=>[...BENCH,...Object.keys(PLACES).filter(n=>kind(n)==="city").sort()]},
- counties:{title:"Compare counties",def:[...COUNTIES,"San Francisco County",...BENCH],options:()=>[...BENCH,...Object.keys(PLACES).filter(n=>kind(n)==="county").sort()],map:1},
+ counties:{title:"Compare counties",def:[...COUNTIES,...BENCH],options:()=>[...BENCH,...Object.keys(PLACES).filter(n=>kind(n)==="county").sort()],map:1},
  states:{title:"California and other states",def:[CA,US,"Texas","New York","Florida","Washington"],options:()=>[US,...STATE_NAMES]}};
 let span=1;
 const readFor=(type,m,n)=>type==="states"?natl(m,n):read(m,n);
@@ -591,7 +632,7 @@ function comparePage(type,measure){
   if(measure)show(measure)}
 
 // ---- one place
-const MONTHLY_ORDER=GROUPS.flatMap(g=>g[1]);
+const MONTHLY_ORDER=GROUPS.filter(g=>g[0]!=="Quarterly jobs and wages").flatMap(g=>g[1]);
 let placeView="level";
 function placePage(n){
   const page=$("page");if(!kind(n)){page.innerHTML="<h1>Place not found</h1>";return}
@@ -605,6 +646,7 @@ function placePage(n){
   ${found.length?`<h2>Signals for ${esc(n)}</h2>${found.map(signalCard).join("")}`:""}
   ${n==="San Jose"?cityPermits():""}
   <h2>Trends</h2><div class="row">${[["level","Level"],["yoy","Year-over-year"]].map(([v,t])=>`<button data-pv="${v}" aria-pressed="${placeView===v}">${t}</button>`).join("")}<small>·</small>${[[1,"1 yr"],[5,"5 yr"],[10,"10 yr"],[0,"All"]].map(([v,t])=>`<button data-pr="${v}" aria-pressed="${range===v}">${t}</button>`).join("")}</div>
+  <div class="row"><a href="#/desk?place=${encodeURIComponent(n)}&metric=unemp">Explore all measures for ${esc(n)} →</a></div>
   <div class="two" id="grid"></div>
   <div id="more"></div>
   <details id="yr"><summary>Yearly context: crime, rents, income, schools, budgets</summary><div></div></details>`;
@@ -668,6 +710,23 @@ function cityPermits(){const d=D.permits;if(!d||!d.labels.length)return"";
 const barList=(rows,f)=>{const max=Math.max(...rows.map(r=>Math.abs(r[1])))||1;return'<div class="bars">'+rows.map(r=>`<span>${esc(r[0])}</span><span><i style="width:${(100*Math.abs(r[1])/max).toFixed(1)}%;background:var(${r[1]<0?"--down":"--c0"})"></i></span><span>${f(r[1])}</span>`).join("")+"</div>"};
 function more(n){
   const out=[],county=countyOf(n),box=(t,inner,note)=>`<div class="card"><h3>${esc(t)}</h3>${inner}<small>${note}</small></div>`;
+  const plan=kind(n)==="city"&&D.rhna?.places[n];
+  if(plan?.levels?.length===4&&plan.levels.every(pair=>pair.every(Number.isFinite))){
+    const rows=[plan.levels.reduce(([u,t],[v,w])=>[u+v,t+w],[0,0]),...plan.levels];
+    out.push(box("Housing permits against state targets",'<div class="scroll"><table><tr><th>Income</th><th>Permitted</th><th>Target</th><th>Share</th></tr>'+
+      rows.map(([u,t],i)=>'<tr><td>'+["Total","Very low","Low","Moderate","Above moderate"][i]+'</td><td>'+num(u)+'</td><td>'+num(t)+'</td><td>'+(t?(100*u/t).toFixed(1)+"%":"—")+'</td></tr>').join("")+'</table></div>',
+      esc(plan.period)+' planning cycle. Reporting dates vary by city. Permits do not establish completion. <a href="https://data.ca.gov/dataset/rhna-progress-report">California HCD</a>'));
+  }
+  if(county&&D.wages?.areas[county]){
+    const industry=sectorNames.slice(1).map((key,i)=>{
+      const jobs=read(BYID["qjobs"+(i+1)],n),pay=read(BYID["pay"+(i+1)],n);
+      const p=jobs?.s.slice().reverse().find(v=>pay?.s.some(q=>q.l===v.l));
+      if(!p)return "";
+      const link=id=>'#/desk?'+esc(new URLSearchParams({place:n,metric:id+(i+1),chart:"rank"}));
+      return '<tr><td>'+esc(key)+'</td><td>'+esc(p.l)+'</td><td><a href="'+link("qjobs")+'">'+num(p.v)+'</a></td><td><a href="'+link("pay")+'">$'+num(pay.s.find(q=>q.l===p.l).v)+'</a></td></tr>';
+    }).join("");
+    if(industry)out.push(box("Industry jobs and weekly pay",'<div class="scroll"><table><tr><th>Industry</th><th>Quarter</th><th>Jobs</th><th>Weekly wage</th></tr>'+industry+'</table></div>',esc(county)+'. Latest quarter with both figures for each industry. '+srcLink({src:SRC.edd})));
+  }
   const area=AREA[county]||(n===CA?CA:null),ces=D.ces&&area&&D.ces.areas[area];
   if(ces){const i=D.ces.months.length-1,rows=["Construction","Manufacturing","Wholesale Trade","Retail Trade","Transportation, Warehousing, and Utilities","Information","Financial Activities","Professional and Business Services","Private Education and Health Services","Leisure and Hospitality","Other Services","Government"].map(k=>{const v=ces[k];return v&&v[i]!=null&&v[i-12]?[k,100*(v[i]/v[i-12]-1)]:null}).filter(Boolean).sort((a,b)=>b[1]-a[1]);
     out.push(box("Job change by industry, 1 year",barList(rows,v=>(v>0?"+":"")+v.toFixed(1)+"%"),`${esc(area)}, ${label(D.ces.months[i])}. Source: ${srcLink({src:SRC.edd})}.`))}
@@ -715,7 +774,7 @@ function countyMap(){
 // older alert scoring and annual ranking routines.
 let deskObserver;
 function safeHash(s){try{return decodeURIComponent(s)}catch{return ""}}
-const dCities=["San Jose","Oakland","San Francisco"],dCounties=["Santa Clara","Alameda","Contra Costa","San Mateo","San Francisco"].map(n=>n+" County");
+const dCities=KEY_CITIES,dCounties=KEY_COUNTIES;
 const dMetrics=[...M];
 for(const [id,title] of [["force","Civilian labor force"],["unemployed","Unemployed residents"]]){
   dMetrics.push({id,title,topic:"Jobs",unit:"n",freq:1,note:"Based on where people live. Not seasonally adjusted.",
@@ -737,7 +796,7 @@ for(const id of ["OBESITY","DIABETES","CSMOKING","ACCESS2"]){
 }
 const dPeriod=(m,l)=>m.acs?(+l-4)+"–"+l:label(l);
 const dFmt=(m,v)=>v==null?"—":(m.unit==="$"?"$":"")+v.toLocaleString("en-US",{maximumFractionDigits:2,minimumFractionDigits:m.unit==="%"?1:0})+(m.unit==="%"?"%":"");
-const dColors=["var(--accent)","var(--c1)","var(--c0)","var(--c4)","var(--c3)","var(--c5)","var(--mute)","var(--ink)"];
+const dColors=["var(--accent)","var(--c1)","var(--c0)","var(--c4)","var(--c3)","var(--c5)","var(--mute)","var(--ink)","#ad5796","#708b30","#508ac5","#bf752c"];
 const dDot=i=>'<i class="dswatch" style="--series:'+dColors[i]+'"></i>';
 function dModel(m,names,years,mode,through=""){
   const rows=[],missing=[];
@@ -765,12 +824,54 @@ function dModel(m,names,years,mode,through=""){
   }
   return {rows,missing,dates,end,lag,common};
 }
+// Each common measure must have at least one observation shared across the
+// group. Keep extra sources accessible even if they cover just one jurisdiction.
+const peerCache=new Map();
+function peerCoverage(places){
+  const key=places.join("|");
+  if(peerCache.has(key))return peerCache.get(key);
+  const shared=new Map(),extras=[];
+  for(const m of dMetrics){
+    const hits=places.map(n=>read(m,n));
+    if(!hits.some(Boolean))continue;
+    if(hits.every(Boolean)){
+      const calendars=hits.slice(1).map(r=>new Set(r.s.map(p=>p.l)));
+      const last=hits[0].s.slice().reverse().find(p=>calendars.every(a=>a.has(p.l)));
+      if(last){shared.set(m.id,last.l);continue}
+    }
+    extras.push({m,places:places.filter((n,i)=>hits[i])});
+  }
+  const value={shared,extras};
+  if(peerCache.size>=24)peerCache.clear();
+  peerCache.set(key,value);
+  return value;
+}
+function coveragePanel(focus){
+  const city=dCities.includes(focus),peers=city?dCities:dCounties;
+  if(!peers.includes(focus))return "";
+  const {shared,extras}=peerCoverage(peers);
+  const group=city?"3 cities":"9 counties";
+  const local=[...shared.keys()].filter(id=>{
+    const m=dMetrics.find(x=>x.id===id);
+    return peers.every(n=>read(m,n).geo===n);
+  }).length;
+  return '<details class="dcoverage"><summary>'+shared.size+' shared measures across all '+group+'</summary>'+
+    '<p>'+local+' use each place’s own geography. The others include broader or related areas, shown with each series. Shared measures have at least one common reporting date.</p>'+
+    '<button id="showpeers">Browse the shared measures</button>'+
+    '<h3>Additional series with limited coverage</h3>'+extras.map(({m,places})=>{
+      const url=new URLSearchParams({place:places.includes(focus)?focus:places[0],metric:m.id});
+      for(const n of places)if(n!==url.get("place"))url.append("with",n);
+      if(places.length===1)url.set("with","");
+      return '<p><a href="#/desk?'+esc(url)+'">'+esc(m.title)+'</a> · '+esc(places.join(", "))+'</p>';
+    }).join("")+'</details>';
+}
+
 function desk(){
   const query=new URLSearchParams(location.hash.split("?")[1]||"");
   const valid=[...new Set([...dCities,"Santa Clara",...dCounties,...BENCH,...Object.keys(PLACES).filter(n=>["city","county"].includes(kind(n))).sort()])];
   let focus=valid.includes(query.get("place"))?query.get("place"):dCities[0];
   const peers=()=>kind(focus)==="county"?dCounties:dCities;
-  let names=[...new Set([focus,...(query.has("with")?query.getAll("with"):peers()).filter(n=>valid.includes(n))])].slice(0,8);
+  let names=[...new Set([focus,...(query.has("with")?query.getAll("with"):peers()).filter(n=>valid.includes(n))])].slice(0,dColors.length);
   let metric=dMetrics.find(m=>m.id===query.get("metric"))||BYID.unemp;
   let years=["3","5","10","0"].includes(query.get("years"))?+query.get("years"):5;
   let through=query.get("through")||"";
@@ -779,9 +880,10 @@ function desk(){
   const options=(list,selected)=>list.map(n=>'<option '+(n===selected?"selected":"")+'>'+esc(n)+'</option>').join("");
   $("page").innerHTML=`<div class="desk">
     <div class="dline dspread dtop"><div><div class="dcap">Place overview</div><select id="focusplace" aria-label="Focus place">${options(valid,focus)}</select></div>
-    <div class="dline"><button id="dcities">Cities</button><button id="dcounties">Counties</button><button id="dbench">State &amp; U.S.</button><button class="dmobile" id="browse">All measures ↓</button><a id="profile">Full profile ↗</a></div></div>
+    <div class="dline"><button id="dcities">Cities</button><button id="dcounties">9 counties</button><button id="dbench">State &amp; U.S.</button><button class="dmobile" id="browse">All measures ↓</button><a id="profile">Full profile ↗</a></div></div>
     <div class="dtiles" id="dtiles"></div>
     <div class="dgrid"><aside class="dmenu"><div class="dline dspread"><b>Measures</b><small id="total"></small></div>
+    <label style="display:flex;align-items:center;gap:7px;font-size:13px"><input style="width:auto;min-height:20px" type="checkbox" id="dshared">Shared by all selected places</label>
     <input id="dsearch" type="search" aria-label="Search measures" placeholder="Search rent, crime, jobs…"><div id="mlist"></div></aside>
     <section class="dpanel" id="dpanel"></section></div></div>`;
   function selectMetric(id){
@@ -799,6 +901,8 @@ function desk(){
   $("dbench").onclick=()=>{names=[...new Set([focus,...peers(),CA,US])];render()};
   $("browse").onclick=()=>{$("dsearch").scrollIntoView();$("dsearch").focus()};
   $("dsearch").oninput=menu;
+  $("dshared").checked=query.get("shared")==="1";
+  $("dshared").onchange=render;
   function menu(){
     const scroll=$("mlist").scrollTop;
     const term=$("dsearch").value.trim().toLowerCase(),groups=new Map();
@@ -807,14 +911,16 @@ function desk(){
       if(![m.topic,m.title,tags,m.id,m.id.startsWith("permits")?"housing permits":"",m.rate?"rate":""].join(" ").toLowerCase().includes(term))continue;
       const r=read(m,focus);
       if(!r&&!term)continue;
+      if($("dshared").checked&&!peerCoverage(names).shared.has(m.id))continue;
       if(!groups.has(m.topic))groups.set(m.topic,[]);
       groups.get(m.topic).push({m,r});
     }
     $("total").textContent=[...groups.values()].flat().length+" shown";
     $("mlist").innerHTML=[...groups].map(([topic,items])=>'<h3 class="dcap">'+esc(topic)+'</h3>'+items.map(({m,r})=>{
-      const p=r?.s.at(-1);
+      const p=$("dshared").checked?r?.s.find(x=>x.l===peerCoverage(names).shared.get(m.id)):r?.s.at(-1);
       return `<button data-m="${m.id}" class="${metric===m?"active":""}"><span>${esc(nm(m))}<small>${p?esc((r.geo!==focus?short(r.geo)+" · ":"")+dPeriod(m,p.l)):"Unavailable here"}</small></span><strong>${p?m.rate?dFmt(m,p.v):val(m,p.v):"—"}</strong></button>`
     }).join("")).join("")||"<p>No measures found. Try a topic such as Housing.</p>";
+    if(!groups.size)$("mlist").innerHTML="<p>No matching measures. Try fewer places or clear the filters.</p>";
     $("mlist").scrollTop=scroll;
     $("mlist").querySelectorAll("button").forEach(b=>b.onclick=()=>selectMetric(b.dataset.m));
   }
@@ -825,6 +931,7 @@ function desk(){
     const resetDate=through&&through!==end?.l;
     if(resetDate)through="";
     const params=new URLSearchParams({place:focus,metric:m.id,years,view:mode,chart});
+    if($("dshared").checked)params.set("shared","1");
     if(through)params.set("through",through);
     for(const n of names.length===1?[""]:names.slice(1))params.append("with",n);
     history.replaceState(null,"","#/desk?"+params);
@@ -845,6 +952,7 @@ function desk(){
     const note=[m.note,m.id==="vcd"||m.id==="vcn"?"The calculation assumes zero filings for a place absent from a quarter.":null,m.acs?"Each point covers five years. Adjacent windows overlap. Changes use separate five-year periods.":null,m.acs&&m.unit==="$"?"Dollar amounts use each survey’s own price year. Changes include inflation.":null,m.id==="employed"?"Counts employed people by residence, including those who commute elsewhere.":null,m.id==="rent"?"Gross rent paid by existing tenants, including utilities. This is a survey estimate, separate from current asking rents.":null,m.id==="permitsy"?"Units authorized for construction. Completion dates may differ.":null,m.id==="violent"||m.id==="property"?"FBI series. State DOJ counts are available separately.":null].filter(Boolean).join(" ");
     $("dpanel").innerHTML=`<div class="dline dspread"><span class="dcap">${esc(m.topic)} · ${m.acs?"5-year estimates":end?.l.length===7&&end.l.includes("-")?"Monthly":end?.l.includes("Q")?"Quarterly":m.freq===0?"Weekly":"Annual"}</span><button class="dmobile" id="jump">Measures ↓</button></div>
       <h1>${esc(m.title)}</h1>
+      ${coveragePanel(focus)}
       <div class="dline"><b>${esc(focus)}</b>${choices.map(n=>`<button class="dplace" data-n="${esc(n)}" aria-pressed="${names.includes(n)}">${names.includes(n)?"✓ ":"+ "}${esc(n)}</button>`).join("")}
       <select id="dadd" aria-label="Add a comparison place" style="width:9rem"><option value="">Add place…</option>${options(valid.filter(n=>!names.includes(n)))}</select><button id="solo">Solo</button></div>
       <p id="dmsg" role="status">${resetDate?"Selected date unavailable. Reset to latest shared period. ":""}${missing.length?"No series for "+esc(missing.join(", "))+". ":""}${rows.filter(r=>r.aliases.some(n=>n!==r.geo)).map(r=>esc(r.aliases.join(", ")+" → "+r.geo+".")).join(" ")}</p>
@@ -868,10 +976,16 @@ function desk(){
       <div class="dnote"><p>${esc(note)}</p><p>${sources.map(src=>srcLink({src})).join(" · ")}</p></div>
       <details><summary>How to read these figures</summary>Overview cards show the latest observation for the focus place. The chart and download use dates shared by all available series in the selection. The table shows original levels for the selected end date and the earlier observation for each series. Index values divide each level by its first shared level in the window and multiply by 100. Rankings use unrounded figures and may include survey estimates with overlapping margins of error. A dash indicates an unavailable figure or change that cannot be calculated. Percentage rates change in percentage points. Other changes are relative, except unhealthy days, which use days. Survey margins appear where available. “Within error” means the absolute difference does not exceed the two margins combined in quadrature. <a href="#/method">Full methodology</a></details>`;
     $("jump").onclick=$("browse").onclick;
+    if($("showpeers"))$("showpeers").onclick=()=>{
+      names=[...new Set([focus,...peers()])];
+      $("dshared").checked=true;$("dsearch").value="";
+      if(!peerCoverage(names).shared.has(metric.id)){metric=BYID.unemp;mode="level";through=""}
+      render();$("browse").onclick();
+    };
     const toggle=n=>{
       if(!n)return;
       if(names.includes(n))names=names.filter(x=>x!==n);
-      else if(names.length===8){$("dmsg").textContent="Remove a place before adding a ninth.";$("dadd").value="";return}
+      else if(names.length>=dColors.length){$("dmsg").textContent="Remove a place before adding a thirteenth.";$("dadd").value="";return}
       else names.push(n);
       render();
     };
@@ -952,7 +1066,7 @@ function drawDesk(el,rows,m,mode,chart,end){
     el.innerHTML=bars?'<svg role="img" aria-label="'+esc(m.title+" ranked for "+dPeriod(m,end.l))+'" width="100%" height="'+(55*rows.filter(r=>r.plot.at(-1)?.l===end.l).length)+'">'+bars+'</svg>':"<p>No comparable values for this period.</p>";
     return;
   }
-  el.innerHTML='<div class="dgrid">'+rows.map((r,i)=>'<section>'+dDot(i)+'<b>'+esc(short(r.geo))+'</b> · '+chartValue(m,mode,r.plot.at(-1)?.l===end.l?r.plot.at(-1).v:null)+'<div></div></section>').join("")+'</div>';
+  el.innerHTML='<div class="dpanels">'+rows.map((r,i)=>'<section>'+dDot(i)+'<b>'+esc(short(r.geo))+'</b> · '+chartValue(m,mode,r.plot.at(-1)?.l===end.l?r.plot.at(-1).v:null)+'<div></div></section>').join("")+'</div>';
   el.querySelectorAll("section > div").forEach((node,i)=>{
     if(rows[i].plot.length)deskPlot(node,rows,m,mode,i);
     else node.textContent="No values in this view.";
@@ -1053,7 +1167,7 @@ function route(){
   $("nav").innerHTML=[["","Dashboard","#/"],["briefing","Briefing","#/briefing"],["places","Places",pagehref("San Jose")],["compare","Compare","#/compare/cities"],["annual","Yearly context","#/annual"],["method","Sources and method","#/method"]].map(([k,t,u])=>`<a href="${u}"${k===tab?' aria-current="page"':""}>${t}</a>`).join("")+'<a href="topics.html">Topic pages</a>';
   if(a==="place")placePage(h.slice(6));else if(a==="compare"&&Object.hasOwn(COMPARE,b))comparePage(b,c);else if(Object.hasOwn(COMPARE,a))comparePage(a);else if(a==="annual")annualPage();else if(a==="method")methodPage();else if(a==="briefing")briefing();else desk();
   window.scrollTo&&window.scrollTo(0,0)}
-const FILES="jobs ces housing compare rent people demographics pop crime solved traffic calls mec unhoused deaths_recent deaths overdose permits bart airports water wages vc gdp salestax business cityfunds countyfunds tests air data".split(" ");
+const FILES="jobs ces housing homeless rhna compare rent people demographics pop crime solved traffic calls mec unhoused deaths_recent deaths overdose permits bart airports water wages vc gdp salestax business cityfunds countyfunds tests air data".split(" ");
 (async()=>{
   await Promise.all(FILES.map(async f=>{try{const r=await fetch(f+".json",{cache:"no-cache"});if(r.ok)D[f]=await r.json()}catch(e){}}));
   D.jobIndex={};
