@@ -6,6 +6,8 @@ FHFA = "https://www.fhfa.gov/hpi/download/monthly/hpi_master.csv"
 PERMITS = "https://www2.census.gov/econ/bps/County/"
 RATES = "https://www.freddiemac.com/pmms/docs/PMMS_history.csv"
 PRICE_AREAS = {("MSA", "41940"): "San Jose metro", ("MSA", "41884"): "San Francisco metro",
+               ("MSA", "42034"): "San Rafael metro", ("MSA", "34900"): "Napa metro",
+               ("MSA", "42220"): "Santa Rosa metro", ("MSA", "46700"): "Vallejo metro",
                ("MSA", "36084"): "Oakland metro", ("State", "CA"): "California",
                ("USA or Census Division", "USA"): "United States"}
 COUNTIES = {"001": "Alameda", "013": "Contra Costa", "041": "Marin", "055": "Napa",

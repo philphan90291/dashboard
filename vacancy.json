@@ -1,0 +1,128 @@
+{
+  "period": "2026 Q3",
+  "sources": {
+    "silicon-valley-office": "https://mktgdocs.cbre.com/2299/e9e7caca-fdf2-4717-a4d0-e844b13247b2-413400127/Silicon_Valley_Office_Q3_Figur.pdf",
+    "oakland-office": "https://mktgdocs.cbre.com/2299/81fc8f1e-819b-4eaf-a66c-b8852ff637e0-2140803157/Oakland_Office_2026_Q3_Figures.pdf",
+    "san-francisco-office": "https://mktgdocs.cbre.com/2299/4534af22-8776-4772-810c-8b697416ea86-567234415/San_Francisco_Office_Figures_Q.pdf",
+    "silicon-valley-industrial": "https://mktgdocs.cbre.com/2299/2bc9c84d-f07c-499a-9bda-1687f5e2da48-1343746364/Silicon_Valley_Industrial_Figu.pdf",
+    "oakland-industrial": "https://mktgdocs.cbre.com/2299/b7c0acf4-e049-427e-b1e2-f21bbf4d7e5f-1368817000/Oakland_Industrial_2026_Q3_Fig.pdf",
+    "san-francisco-industrial": "https://mktgdocs.cbre.com/2299/a4d15ab0-8540-4325-a1ca-5a672aec23e9-1156230484/San_Francisco_Industrial_Figur.pdf",
+    "bay-area-multifamily": "https://mktgdocs.cbre.com/2299/a9dc649e-6d9c-4d68-9da7-495b1244a7d3-458752195/San_Francisco_Bay_Area_Multifa.pdf"
+  },
+  "markets": {
+    "multifamily": [
+      [
+        "Silicon Valley",
+        2.7,
+        -10,
+        {
+          "Central San Jose": 3,
+          "East San Jose": 4.7,
+          "South San Jose": 3.5,
+          "North San Jose / Milpitas": 2.2,
+          "West San Jose / Campbell": 3,
+          "Santa Clara": 2.9
+        }
+      ],
+      [
+        "Oakland / East Bay",
+        3.4,
+        -14,
+        {
+          "Oakland / Berkeley": 3.5,
+          "Northeast Contra Costa County": 3.7,
+          "Northwest Contra Costa County": 2.6,
+          "Concord / Martinez": 3.4,
+          "Fremont": 2.9
+        }
+      ],
+      [
+        "San Francisco / Peninsula",
+        3,
+        59,
+        {
+          "Downtown San Francisco": 2.5,
+          "SoMa": 3,
+          "West San Francisco": 2.8,
+          "Marin County": 4.2,
+          "North San Mateo County": 3.7,
+          "Central San Mateo County": 2,
+          "South San Mateo County": 3.5
+        }
+      ]
+    ],
+    "office": [
+      [
+        "Silicon Valley",
+        14.1,
+        -100,
+        {
+          "CBD": 33.3,
+          "San Jose – Central": 17,
+          "San Jose – North": 17.1,
+          "San Jose – South": 6.7,
+          "Santa Clara": 12.5
+        }
+      ],
+      [
+        "Oakland market",
+        26.7,
+        110,
+        {
+          "Oakland – CBD": 40.1,
+          "Oakland": 13.4,
+          "Berkeley": 18.1,
+          "Alameda": 10.3
+        }
+      ],
+      [
+        "San Francisco market",
+        27.7,
+        -150,
+        {
+          "North Financial District": 30.1,
+          "South Financial District": 23,
+          "South of Market": 28.6,
+          "Potrero Hill": 22.6
+        }
+      ]
+    ],
+    "industrial": [
+      [
+        "Silicon Valley",
+        4.5,
+        50,
+        {
+          "San Jose – IBP / Downtown": 2,
+          "San Jose – North": 3.5,
+          "San Jose – South": 10.6,
+          "Santa Clara": 3,
+          "Milpitas": 6.1
+        }
+      ],
+      [
+        "Oakland market",
+        7.2,
+        0,
+        {
+          "Oakland": 7.6,
+          "Alameda": 7.9,
+          "Berkeley": 0.8,
+          "San Leandro": 9.3
+        }
+      ],
+      [
+        "San Francisco market",
+        7.8,
+        -20,
+        {
+          "Bayview / Hunters Point": 11.8,
+          "Mission Bay / China Basin": 2.7,
+          "Mission / Potrero": 4.5,
+          "Showplace Square": 12.3,
+          "South of Market": 11.2
+        }
+      ]
+    ]
+  }
+}
