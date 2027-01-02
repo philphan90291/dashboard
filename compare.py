@@ -73,7 +73,7 @@ def bps_file(name):
         row = [c.strip() for c in row]
         if len(row) >= 17 and row[4] in NAMES and row[1].zfill(2) in STATES:
             out[row[4]] = sum(int(row[i] or 0) for i in (6, 9, 12, 15))
-    if len(out) < 50: raise RuntimeError(f"{name}: expected 51 states, found {len(out)}")
+    if len(out) < 50: raise RuntimeError(f"{name}: expected 51 states, found {len(out)}. File begins: {body[:500]!r}")
     out[US] = sum(out.values())
     return out
 

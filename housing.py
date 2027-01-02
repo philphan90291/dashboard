@@ -80,7 +80,7 @@ def city_file(name):
         units = [int(row[i + k] or 0) for k in (2, 5, 8, 11)]
         have = out.setdefault(place, [0, 0])
         have[0] += units[0]; have[1] += sum(units[1:])
-    if not out: raise RuntimeError(f"No California places in {name}")
+    if not out: raise RuntimeError(f"No California places in {name}. File begins: {text[:500]!r}")
     return out
 
 def cities():
@@ -119,7 +119,7 @@ def city_monthly():
             failed.append(f"{name}: {e!r}"); continue
         if got: months[f"{y}-{m + 1:02d}"] = {n: sum(v) for n, v in got.items()}
         else: failed.append(f"{name}: not found")
-    json.dump({"months_read": len(months), "problems": failed[:8]}, open("housing_debug.json", "w"), indent=1)
+    json.dump({"months_read": len(months), "problems": failed[:2]}, open("housing_debug.json", "w"), indent=1)
     if not months: raise RuntimeError(f"Census monthly place files not read: {failed[:3]}")
     labels = sorted(months)
     names = sorted({n for v in months.values() for n in v})
