@@ -1,0 +1,379 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bay Area dashboard, draft two</title>
+<style>
+:root{color-scheme:light dark;--bg:#f5f5f2;--card:#fff;--ink:#141414;--mute:#5d5d5a;--rule:#deded8;--c0:#1f6fd1;--c1:#d95f1e;--c2:#008f73;--c3:#a66f00;--c4:#b84a80;--c5:#6b55c4;--c6:#8a6d3b;--c7:#17191c}
+@media(prefers-color-scheme:dark){:root{--bg:#101112;--card:#191a1c;--ink:#eeeeea;--mute:#a5a5a0;--rule:#33353a;--c0:#4c9bf0;--c1:#f07b38;--c2:#1fb595;--c3:#d6980f;--c4:#e0689f;--c5:#9a86e8;--c6:#c2a26a;--c7:#eee}}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,sans-serif}
+main{max-width:62rem;margin:0 auto;padding:1rem 1rem 4rem}
+h1{font-size:1.5rem;margin:.4rem 0}h2{font-size:1.15rem;margin:0 0 .4rem}
+a{color:inherit}small{color:var(--mute);display:block;line-height:1.35}
+nav{display:flex;flex-wrap:wrap;gap:.2rem;border-bottom:1px solid var(--rule);margin-bottom:1rem}
+nav a{padding:.45rem .7rem;text-decoration:none;border-bottom:3px solid transparent}nav a[aria-current]{border-color:var(--ink);font-weight:650}
+.row{display:flex;flex-wrap:wrap;gap:.35rem;align-items:center;margin:.4rem 0}.sp{flex:1}
+.pill,button{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--rule);border-radius:6px;padding:.3rem .65rem;text-decoration:none;cursor:pointer}
+.pill[aria-current],.row button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.sub{color:var(--mute);margin:.5rem 0}
+.card{background:var(--card);border:1px solid var(--rule);border-radius:10px;padding:1rem;margin:.7rem 0;min-width:0}
+li{margin:.5rem 0}.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{text-align:right;padding:.45rem .5rem;border-top:1px solid var(--rule);vertical-align:top}
+th:first-child{text-align:left}thead th{border-top:0;font-size:.85rem;color:var(--mute)}
+.g th{text-align:left;font-size:.85rem;color:var(--mute);padding-top:1rem}
+td small{font-size:.75rem}
+th button{border:0;background:none;padding:0;text-align:left;font-weight:550;opacity:.6}th button[aria-pressed=true]{opacity:1;font-weight:700}
+th button i,.key i{display:inline-block;width:.7rem;height:.7rem;border-radius:2px;margin-right:.4rem}
+.key{display:flex;flex-wrap:wrap;gap:.8rem;font-size:.85rem;margin:.4rem 0}
+.chart{position:relative}.chart svg{width:100%;height:auto;display:block}.chart polyline{fill:none;stroke-width:2}.chart text{fill:var(--mute);font-size:11px}
+.tip{position:absolute;top:0;background:var(--card);border:1px solid var(--rule);border-radius:6px;padding:.35rem .55rem;font-size:.8rem;pointer-events:none;white-space:nowrap}
+.tip i{display:inline-block;width:.6rem;height:.6rem;margin-right:.3rem}
+</style>
+<main><h1>Bay Area dashboard</h1><nav id="tabs"></nav><div id="status" role="status">Loading figures…</div><div id="page"></div></main>
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const MON="Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ");
+const BAY=["Alameda","Contra Costa","Marin","Napa","San Francisco","San Mateo","Santa Clara","Solano","Sonoma"].map(c=>c+" County");
+const KEY_CITIES=["San Jose","Oakland","San Francisco"], KEY_COUNTIES=["Santa Clara County","San Mateo County","Alameda County","Contra Costa County"];
+const CA="California", US="United States", REGION="Bay Area";
+const STATE_NAMES="Alabama,Alaska,Arizona,Arkansas,California,Colorado,Connecticut,Delaware,District of Columbia,Florida,Georgia,Hawaii,Idaho,Illinois,Indiana,Iowa,Kansas,Kentucky,Louisiana,Maine,Maryland,Massachusetts,Michigan,Minnesota,Mississippi,Missouri,Montana,Nebraska,Nevada,New Hampshire,New Jersey,New Mexico,New York,North Carolina,North Dakota,Ohio,Oklahoma,Oregon,Pennsylvania,Rhode Island,South Carolina,South Dakota,Tennessee,Texas,Utah,Vermont,Virginia,Washington,West Virginia,Wisconsin,Wyoming".split(",");
+const D={},PLACES={};
+
+// ---- dates: "2026", "2026 Q3", "2026-11", "2026-12-31"
+const when=l=>{let m;if(m=l.match(/^(\d{4}) Q(\d)/))return +m[1]+(m[2]-1)/4;if(m=l.match(/^(\d{4})-(\d\d)-(\d\d)/))return +m[1]+(m[2]-1)/12+(m[3]-1)/372;
+  if(m=l.match(/^(\d{4})-(\d\d)/))return +m[1]+(m[2]-1)/12;return +l};
+const label=l=>{const m=l.match(/^(\d{4})-(\d\d)(-(\d\d))?$/);return m?MON[m[2]-1]+(m[4]?" "+ +m[4]+",":"")+" "+m[1]:l};
+const zip=(labels,values)=>labels&&values?labels.map((l,i)=>({l,t:when(l),v:values[i]==null?null:values[i]})).filter(p=>p.v!=null):[];
+const NOW=new Date(), now=NOW.getFullYear()+NOW.getMonth()/12;
+const done=(s,changed)=>s.filter(p=>p.l<String(changed).slice(0,7)); // drop a month still filling in
+const rolling=(s,n=12)=>{const out=[];for(let i=n-1;i<s.length;i++){if(Math.abs(s[i].t-s[i-n+1].t-(n-1)/12)>.02)continue;
+  let v=0;for(let j=i-n+1;j<=i;j++)v+=s[j].v;out.push({...s[i],v})}return out};
+
+// ---- places
+const kind=n=>n===REGION?"region":n===US?"nation":STATE_NAMES.includes(n)?"state":PLACES[n]?PLACES[n].kind:null;
+const countyOf=n=>kind(n)==="county"?n:PLACES[n]&&PLACES[n].county;
+const SJM="San Jose-Sunnyvale-Santa Clara MSA",SFM="San Francisco-San Mateo-Redwood City MD",OKM="Oakland-Fremont-Berkeley MD";
+const AREA={"Santa Clara County":SJM,"San Francisco County":SFM,"San Mateo County":SFM,"Alameda County":OKM,"Contra Costa County":OKM};
+const METRO={"Santa Clara County":"San Jose metro","San Francisco County":"San Francisco metro","San Mateo County":"San Francisco metro","Alameda County":"Oakland metro","Contra Costa County":"Oakland metro"};
+const STATIONS={"San Francisco":["Embarcadero","Montgomery","Powell","Civic Center","16th St. Mission","24th St. Mission","Glen Park","Balboa Park"],
+ Oakland:["19th St. Oakland","12th St. Oakland","Lake Merritt","Fruitvale","Coliseum","MacArthur","Rockridge","West Oakland","Oakland airport"],"San Jose":["Berryessa/North San Jose"],Berkeley:["Downtown Berkeley","North Berkeley","Ashby"],Fremont:["Fremont","Warm Springs"]};
+const AIRPORT={"San Francisco":"San Francisco (SFO)",Oakland:"Oakland (OAK)","San Jose":"San Jose (SJC)","San Francisco County":"San Francisco (SFO)"};
+
+// ---- metrics. freq: 0 daily/weekly, 1 monthly, 2 quarterly, 3 yearly
+const FREQ=["Updated daily or weekly","Updated monthly","Updated quarterly","Updated yearly"];
+const M=[], BYID={};
+const add=o=>{M.push(o);BYID[o.id]=o};
+const SRC={
+ edd:["California EDD, labor market data","https://data.ca.gov/organization/california-employment-development-department"],
+ bls:["U.S. Bureau of Labor Statistics","https://www.bls.gov/data/"],
+ bps:["U.S. Census Building Permits Survey","https://www.census.gov/construction/bps/"],
+ acs:["U.S. Census American Community Survey, 5-year","https://www.census.gov/programs-surveys/acs"],
+ fhfa:["FHFA House Price Index","https://www.fhfa.gov/data/hpi"],
+ fred:["Freddie Mac mortgage survey","https://www.freddiemac.com/pmms"],
+ fbi:["FBI Crime Data Explorer","https://cde.ucr.cjis.gov/"],
+ doj:["California Department of Justice (OpenJustice)","https://openjustice.doj.ca.gov/"],
+ sjpd:["San Jose Police calls, city open data","https://data.sanjoseca.gov/"],
+ sfme:["San Francisco Medical Examiner, via DataSF","https://data.sf.gov/d/jxrr-bmra"],
+ mec:["Santa Clara County Medical Examiner, county open data","https://data.sccgov.org/"],
+ bart:["BART ridership reports","https://www.bart.gov/about/reports/ridership"],
+ air:["DataSF and airport passenger data","https://data.sfgov.org/"],
+ cdc:["CDC provisional death data","https://www.cdc.gov/nchs/nvss/vsrr/provisional-tables.htm"],
+ cdph:["California Department of Public Health","https://data.chhs.ca.gov/"],
+ sec:["SEC Form D filings","https://www.sec.gov/data-research/sec-markets-data/form-d-data-sets"],
+ dof:["California Department of Finance","https://dof.ca.gov/forecasting/demographics/estimates/"],
+ cdtfa:["California Tax and Fee Administration","https://www.cdtfa.ca.gov/dataportal/"],
+ sco:["California State Controller","https://bythenumbers.sco.ca.gov/"],
+ bea:["U.S. Bureau of Economic Analysis","https://www.bea.gov/data/gdp"],
+ ccrs:["California Highway Patrol crash records","https://data.ca.gov/dataset/ccrs"],
+ cde:["California Department of Education","https://caaspp-elpac.ets.org/"],
+ epa:["U.S. EPA air quality","https://www.epa.gov/outdoor-air-quality-data"],
+ hud:["Homeless Data Integration System, Cal ICH","https://data.ca.gov/dataset/homelessness-demographics"],
+ cbp:["U.S. Census County Business Patterns","https://www.census.gov/programs-surveys/cbp.html"]};
+
+// state and national figures (compare.json)
+const cmp=(k,n)=>{const s=D.compare&&D.compare.series[k];if(!s||!s.places[n])return null;return{s:zip(s.labels,s.places[n]),moe:s.moe&&s.moe[n]&&Object.fromEntries(s.labels.map((l,i)=>[l,s.moe[n][i]])),geo:n}};
+const isState=n=>kind(n)==="state"||n===US;
+const got=(s,geo,extra)=>s&&s.length?{s,geo,...extra}:null;
+const sumRegion=f=>{const all=BAY.map(f);if(all.some(x=>!x||!x.length))return null;
+  const maps=all.map(s=>new Map(s.map(p=>[p.l,p.v])));return all[0].filter(p=>maps.every(m=>m.has(p.l))).map(p=>({...p,v:maps.reduce((a,m)=>a+m.get(p.l),0)}))};
+// city first; if the source has no city figure, its county (and the page says so)
+const cityThenCounty=(n,f,fallback=true)=>{const k=kind(n);if(k==="city"){const a=f(n);if(a&&a.length)return{s:a,geo:n};if(!fallback)return null;const c=countyOf(n),b=c&&f(c);return b&&b.length?{s:b,geo:c}:null}
+  const a=f(n);return a&&a.length?{s:a,geo:n}:null};
+
+const jobsRow=n=>D.jobIndex[n];
+const jobsSeries=(n,k)=>{const a=jobsRow(n);return a?zip(D.jobs.months,a[k]):null};
+add({id:"unemp",title:"Unemployment rate",unit:"%",freq:1,topic:"Jobs",mat:{pts:.5},note:"Not seasonally adjusted.",
+  get(n){if(kind(n)==="state"&&n!==CA||n===US){const r=cmp("unemp",n);return r&&{...r,src:SRC.bls}}
+    if(n===REGION){const u=D.jobs&&sumRegion(c=>jobsSeries(c,"unemployed")),f=D.jobs&&sumRegion(c=>jobsSeries(c,"force"));if(!u||!f)return null;
+      const m=new Map(f.map(p=>[p.l,p.v]));return got(u.filter(p=>m.get(p.l)).map(p=>({...p,v:Math.round(1000*p.v/m.get(p.l))/10})),n,{src:SRC.edd})}
+    if(!D.jobs)return null;const r=cityThenCounty(n,x=>jobsSeries(x,"rate"));return r&&{...r,src:SRC.edd}}});
+add({id:"employed",title:"Employed residents",unit:"n",freq:1,topic:"Jobs",mat:{pct:2},
+  get(n){if(kind(n)==="state"&&n!==CA||n===US){const r=cmp("employed",n);return r&&{...r,src:SRC.bls}}
+    if(!D.jobs)return null;const s=n===REGION?sumRegion(c=>jobsSeries(c,"employed")):jobsSeries(n,"employed");return got(s,n,{src:SRC.edd})}});
+const cesSeries=(a,k)=>D.ces&&D.ces.areas[a]?zip(D.ces.months,D.ces.areas[a][k]):null;
+for(const [id,key,title] of [["jobs","Total Nonfarm","Payroll jobs"],["info","Information","Information industry jobs"],["prof","Professional, Scientific, and Technical Services","Professional and technical jobs"],["constr","Construction","Construction jobs"],["leisure","Leisure and Hospitality","Leisure and hospitality jobs"]])
+  add({id,title,unit:"n",freq:1,topic:"Jobs",mat:{pct:id==="jobs"?1.5:4},note:"Counted where people work. Local figures cover a metro area, not a city.",
+    get(n){if(isState(n)&&!(n===CA&&cesSeries(CA,key))){if(id!=="jobs")return null;const r=cmp("jobs",n);return r&&{...r,src:SRC.bls}}
+      if(n===CA)return got(cesSeries(CA,key),CA,{src:SRC.edd});const a=AREA[countyOf(n)];return a?got(cesSeries(a,key),a,{src:SRC.edd}):null}});
+
+const h=()=>D.housing||{};
+const cityPermits12=n=>{const c=h().city_monthly;return c&&c.series[n]?rolling(zip(c.labels,c.series[n])):null};
+const countyPermits12=n=>{const c=h().permits&&h().permits.monthly;return c&&c.series[n]?rolling(zip(c.labels,c.series[n])):null};
+add({id:"permits12",title:"Homes permitted, past 12 months",unit:"n",freq:1,topic:"Housing",events:1,mat:{pct:25},note:"New housing units authorized by building permits, not planning approvals or finished homes. Each point adds up the 12 months ending then. Large projects make this lumpy.",
+  get(n){if(isState(n)){const r=cmp("permits_monthly",n);return r&&got(rolling(r.s),n,{src:SRC.bps})}
+    if(n===REGION)return got(sumRegion(countyPermits12),n,{src:SRC.bps});
+    if(kind(n)==="county")return got(countyPermits12(n),n,{src:SRC.bps});return got(cityPermits12(n),n,{src:SRC.bps})}});
+add({id:"permitsy",title:"Homes permitted, calendar year",unit:"n",freq:3,topic:"Housing",events:1,mat:{pct:25},
+  get(n){if(isState(n)&&n!==CA){const r=cmp("permits_annual",n);return r&&{...r,src:SRC.bps}}
+    const a=h().permits&&h().permits.annual,c=h().cities;
+    const one=x=>kind(x)==="city"?c&&zip(c.labels,c.series[x]):a&&zip(a.labels,a.series[x]);
+    return got(n===REGION?sumRegion(one):one(n),n,{src:SRC.bps})||(n===CA?cmp("permits_annual",n)&&{...cmp("permits_annual",n),src:SRC.bps}:null)}});
+add({id:"mortgage",title:"30-year mortgage rate (national)",unit:"%",freq:0,topic:"Housing",mat:{pts:.75},national:1,
+  get(n){const r=h().rates;return r?got(zip(r.labels,r.series["30-year fixed"]),US,{src:SRC.fred}):null}});
+add({id:"hpi",title:"Home price index",unit:"n",freq:2,topic:"Housing",mat:{pct:5},index:1,note:"An index, not a price. Compare percentage changes between places, not levels. Local figures are for a metro area.",
+  get(n){if(isState(n)&&n!==CA){const r=cmp("hpi",n);return r&&{...r,src:SRC.fhfa}}
+    const m=n===CA?CA:METRO[countyOf(n)],p=h().prices;return m&&p?got(zip(p.labels,p.series[m]),m,{src:SRC.fhfa}):null}});
+
+const acs=(id,title,unit,topic,file,idx,mat,cmpKey)=>add({id,title,unit,freq:3,topic,mat,acs:1,note:"5-year survey average. Only periods five or more years apart can be compared.",
+  get(n){if(isState(n)&&n!==CA){const r=cmp(cmpKey||id,n);return r&&{...r,src:SRC.acs}}
+    const f=D[file];if(!f||!f.places[n])return null;const rows=f.places[n],s=zip(f.labels,rows.map(v=>v?v[idx]:null));
+    return got(s,n,{src:SRC.acs,moe:Object.fromEntries(f.labels.map((l,i)=>[l,rows[i]?rows[i][idx+1]:null]))})}});
+acs("rent","Median rent","$","Housing","rent",4,{pct:5});
+acs("burden","Renters paying 30% or more of income","%","Housing","rent",0,{pts:2});
+acs("income","Median household income","$","People","people",0,{pct:5});
+acs("poverty","People below the poverty line","%","People","people",2,{pts:1});
+acs("homevalue","Median home value (owners' estimate)","$","Housing","people",4,{pct:5});
+acs("degree","Adults with a bachelor's degree or more","%","People","people",6,{pts:2});
+acs("uninsured","People without health insurance","%","Health","people",8,{pts:1});
+acs("athome","Workers who work from home","%","Jobs","people",10,{pts:2});
+
+// demographics.json holds one series per measure: places[name][measure][year]
+// San Francisco is one government: where a source has no county row, the city row is the same area
+const tab=(file,n,i)=>{const f=D[file];if(!f)return null;const r=f.places[n]||(n==="San Francisco County"?f.places["San Francisco"]:null);return r&&r[i]?zip(f.labels,r[i]):null};
+add({id:"pop",title:"Population",unit:"n",freq:3,topic:"People",mat:{pct:1},
+  get(n){if(isState(n)&&n!==CA){const r=cmp("pop",n);return r&&{...r,src:SRC.acs}}
+    const one=x=>tab("pop",x,0);return got(n===REGION?sumRegion(one):one(n),n,{src:SRC.dof})||(n===CA&&cmp("pop",n)?{...cmp("pop",n),src:SRC.acs}:null)}});
+["Median age","Hispanic or Latino","White, not Hispanic","Black, not Hispanic","Asian, not Hispanic","Born outside the United States","Occupied homes that are rented"].forEach((t,i)=>
+  add({id:"demo"+i,title:t,unit:i?"%":"n",freq:3,topic:"People",acs:1,mat:{pts:2},get(n){return got(tab("demographics",n,i),n,{src:SRC.acs})}}));
+
+const crime=(id,code,title)=>add({id,title,unit:"n",freq:3,topic:"Safety",mat:{pct:10},rate:1,noalert:1,note:"Rate per 100,000 residents. Police reporting practices change.",
+  get(n){if(isState(n)&&n!==CA){const r=cmp(id,n);return r&&{...r,src:SRC.fbi}}
+    const d=D.crime&&D.crime.data[code]&&D.crime.data[code][n];
+    if(!d)return n===CA&&cmp(id,n)?{...cmp(id,n),src:SRC.fbi}:null;
+    return got(zip(D.crime.years,d.rate),n,{src:SRC.fbi,counts:Object.fromEntries(D.crime.years.map((y,i)=>[y,d.count[i]]))})}});
+crime("violent","V","Violent crime rate"); crime("property","P","Property crime rate");
+const solvedName=n=>kind(n)==="county"?n+" (all agencies)":n===CA?"California (all agencies)":n;
+for(const [id,i,title,unit,events] of [["vcount",1,"Violent crimes reported","n",1],["pcount",3,"Property crimes reported","n",1],["homicides",5,"Homicides reported","n",1],["cleared",0,"Violent crimes cleared","%",0],["pcleared",2,"Property crimes cleared","%",0]])
+  add({id,title,unit,freq:3,topic:"Safety",events,mat:unit==="%"?{pts:5}:{pct:10},note:"From all police and sheriff agencies in the area.",get(n){const one=x=>tab("solved",solvedName(x),i);return got(n===REGION?(unit==="n"?sumRegion(one):null):one(n),n,{src:SRC.doj})}});
+add({id:"traffic",title:"Traffic deaths",unit:"n",freq:3,topic:"Safety",events:1,mat:{pct:15},note:"The newest year is left out until complete.",
+  get(n){const one=x=>{const s=tab("traffic",x,0);return s&&s.filter(p=>p.t<+D.traffic.changed.slice(0,4)-1)};return got(n===REGION?sumRegion(one):one(n),n,{src:SRC.ccrs})}});
+
+const sjOnly=(n,s)=>n==="San Jose"?got(s,n,{src:SRC.sjpd}):null;
+add({id:"calls",title:"Police calls for service, past 12 months",unit:"n",freq:0,topic:"Safety",events:1,mat:{pct:10},note:"Calls, not confirmed crimes. San Jose only. March 2026 shows an unexplained spike.",
+  get(n){const c=D.calls;return c?sjOnly(n,rolling(done(zip(c.labels,c.offenses["All calls"]),c.changed))):null}});
+for(const [id,file,key,title,lag,mat] of [["meall","mec","All records","Deaths reported to the medical examiner, past 12 months",0,10],["fent","mec","Cause of death mentions fentanyl","Medical examiner deaths mentioning fentanyl, past 12 months",2,15],["unhoused","unhoused","All records","Deaths of unhoused people, past 12 months",0,15]])
+  add({id,title,unit:"n",freq:0,topic:id==="unhoused"?"Homelessness":"Health",events:1,mat:{pct:mat},note:lag?"The newest two months are left out while cases are open.":"",
+    get(n){const f=D[file];if(!f||n!=="Santa Clara County"&&!(kind(n)==="city"&&countyOf(n)==="Santa Clara County"))return null;let s=done(zip(f.labels,f.offenses[key]),f.changed);if(lag)s=s.slice(0,-lag);return got(rolling(s),"Santa Clara County",{src:SRC.mec})}});
+add({id:"sfod",title:"Accidental overdose deaths, medical examiner, past 12 months",unit:"n",freq:0,topic:"Health",events:1,mat:{pct:15},note:"San Francisco only. Preliminary; some cases are still under investigation.",
+  get(n){const f=D.sfme;if(!f||n!=="San Francisco"&&n!=="San Francisco County")return null;return got(rolling(zip(f.labels,f.offenses["Accidental overdose deaths"])),n,{src:SRC.sfme})}});
+const acc12=n=>{const s=tab("deaths_recent",n,1);return s?rolling(s.slice(0,-4)):null};
+add({id:"acc12",title:"Accidental deaths, past 12 months",unit:"n",freq:1,topic:"Health",events:1,mat:{pct:10},note:"From death certificates, all four core counties. Provisional; the newest four months are left out.",
+  get(n){if(n===REGION)return got(sumRegion(acc12),n,{src:SRC.cdph});const c=kind(n)==="city"?countyOf(n):n;return c?got(acc12(c),c,{src:SRC.cdph}):null}});
+const deaths12=n=>{const s=tab("deaths_recent",n,0);return s?rolling(s.slice(0,-3)):null};
+add({id:"deaths12",title:"Deaths from all causes, past 12 months",unit:"n",freq:1,topic:"Health",events:1,mat:{pct:8},note:"Provisional. The newest three months are left out.",
+  get(n){if(n===REGION)return got(sumRegion(deaths12),n,{src:SRC.cdph});if(kind(n)==="city"){const c=countyOf(n);return got(deaths12(c),c,{src:SRC.cdph})}return got(deaths12(n),n,{src:SRC.cdph})}});
+add({id:"deathsy",title:"Deaths from all causes, calendar year",unit:"n",freq:3,topic:"Health",events:1,mat:{pct:8},
+  get(n){const one=x=>tab("deaths",x,0);if(n===REGION)return got(sumRegion(one),n,{src:SRC.cdph});const c=kind(n)==="city"?countyOf(n):n;return got(one(c),c,{src:SRC.cdph})}});
+const od=n=>tab("overdose",n.replace(/ County$/,""),0);
+add({id:"overdose",title:"Drug overdose deaths, past 12 months",unit:"n",freq:1,topic:"Health",events:1,mat:{pct:15},note:"Provisional, and published months late.",
+  get(n){if(n===REGION)return got(sumRegion(od),n,{src:SRC.cdc});if(n===CA||n===US)return null;const c=kind(n)==="city"?countyOf(n):n;return c?got(od(c),c,{src:SRC.cdc}):null}});
+add({id:"bart",title:"BART average weekday entries",unit:"n",freq:1,topic:"Transportation",mat:{pct:10},note:"Only stations inside the city; San Jose has one, Berryessa.",
+  get(n){const st=STATIONS[n],f=D.bart;if(!st||!f)return null;const rows=st.map(s=>f.places[s]&&f.places[s][0]);if(rows.some(r=>!r))return null;
+    return got(zip(f.labels,f.labels.map((l,i)=>rows.some(r=>r[i]==null)?null:rows.reduce((a,r)=>a+r[i],0))),n,{src:SRC.bart})}});
+add({id:"air",title:"Airline passengers departing, past 12 months",unit:"n",freq:1,topic:"Transportation",mat:{pct:5},
+  get(n){const a=AIRPORT[n],s=a&&tab("airports",a,0);return s?got(rolling(s),a,{src:SRC.air}):null}});
+add({id:"water",title:"Home water use, gallons per person per day",unit:"n",freq:1,topic:"Environment",mat:{pct:10},
+  get(n){const u={"San Jose":"San Jose Water Company","Oakland":"East Bay Municipal Utilities District","San Francisco":"San Francisco Public Utilities Commission"}[n],s=u&&tab("water",u,0);return s?got(s,u,{src:["State Water Resources Control Board","https://www.waterboards.ca.gov/water_issues/programs/conservation_portal/"]}):null}});
+
+const wageAt=(n,i)=>{const f=D.wages,a=f&&f.areas[n];return a&&a["All jobs"]?zip(f.quarters,a["All jobs"][i]):null};
+add({id:"wage",title:"Average weekly wage",unit:"$",freq:2,topic:"Jobs",mat:{pct:5},note:"Bonuses and stock pay can swing one quarter.",
+  get(n){if(n===REGION){const emp=sumRegion(c=>wageAt(c,0)),pay=sumRegion(c=>{const e=wageAt(c,0),w=wageAt(c,1);if(!e||!w)return null;const m=new Map(w.map(p=>[p.l,p.v]));return e.filter(p=>m.has(p.l)).map(p=>({...p,v:p.v*m.get(p.l)}))});
+      if(!emp||!pay)return null;const m=new Map(emp.map(p=>[p.l,p.v]));return got(pay.filter(p=>m.get(p.l)).map(p=>({...p,v:p.v/m.get(p.l)})),n,{src:SRC.edd})}
+    const c=kind(n)==="city"?countyOf(n):n,s=c&&wageAt(c,1);return s?got(s,c,{src:SRC.edd}):null}});
+const vc=i=>n=>{const f=D.vc;if(!f)return null;const q=Object.keys(f.quarters).sort();if(!q.some(k=>f.quarters[k].areas[n]))return null;
+  return rolling4(q.map(k=>{const a=f.quarters[k].areas[n];return{l:k,t:when(k),v:a&&a["All industries"]?a["All industries"][i]:0}}))};
+const rolling4=s=>s.slice(3).map((p,i)=>({...p,v:s[i].v+s[i+1].v+s[i+2].v+p.v}));
+for(const [id,i,title,unit] of [["vcd",1,"Private capital raised, past 4 quarters","$"],["vcn",0,"Private capital filings, past 4 quarters","n"]])
+  add({id,title,unit,freq:2,topic:"Economy",events:i===0,mat:{pct:20},noalert:i===1,lumpy:i===1,note:"SEC Form D company filings, not a venture capital count. A few very large raises can move the total.",
+    get(n){const f=vc(i);const s=n===REGION?sumRegion(f):f(n);if(s)return got(s,n,{src:SRC.sec});if(kind(n)==="city"){const c=countyOf(n);return got(f(c),c,{src:SRC.sec})}return null}});
+add({id:"gdp",title:"Economic output, inflation-adjusted",unit:"$",freq:3,topic:"Economy",mat:{pct:3},
+  get(n){const one=x=>tab("gdp",x,0);return got(n===REGION?sumRegion(one):one(n),n,{src:SRC.bea})}});
+add({id:"salestax",title:"Taxable sales per resident",unit:"$",freq:3,topic:"Economy",mat:{pct:5},
+  get(n){const f=D.salestax;return f&&kind(n)==="city"?got(zip(f.sales.labels,f.sales.percapita[n]),n,{src:SRC.cdtfa}):null}});
+for(const [id,title,mat] of [["biz","Business establishments",3],["bizjobs","Jobs at private businesses",3]])
+  add({id,title,unit:"n",freq:3,topic:"Economy",mat:{pct:mat},get(n){return got(tab("business",n,id==="biz"?0:1),n,{src:SRC.cbp})}});
+for(const [id,file,part,title] of [["spend","cityfunds","spending","City spending per resident"],["revenue","cityfunds","revenue","City revenue per resident"],["cspend","countyfunds","spending","County government spending per resident"],["crevenue","countyfunds","revenue","County government revenue per resident"]])
+  add({id,title,unit:"$",freq:3,topic:"Government",mat:{pct:8},note:"San Francisco is both city and county, so it covers more services.",
+    get(n){const f=D[file];if(!f)return null;const s=f[part],county=file==="countyfunds";
+      if(county!==(kind(n)==="county")&&n!==CA)return null;const v=n===CA?s.statepercapita:s.percapita[county?n.replace(/ County$/,""):n];return v?got(zip(s.labels,v),n,{src:SRC.sco}):null}});
+for(const [i,id,title] of [[0,"english","Students meeting English standard"],[1,"math","Students meeting math standard"]])
+  add({id,title,unit:"%",freq:3,topic:"Schools",mat:{pts:2},note:"County-wide figure.",get(n){const c=kind(n)==="city"?countyOf(n):n,s=c&&tab("tests",c,i);return s?got(s,c,{src:SRC.cde}):null}});
+for(const [i,id,title] of [[0,"aqi","Median air quality index (lower is cleaner)"],[1,"baddays","Days of unhealthy air"]])
+  add({id,title,unit:"n",freq:3,topic:"Environment",mat:{pct:25},events:i===1?1:0,get(n){const c=kind(n)==="city"?countyOf(n):n,s=c&&tab("air",c,i);return s?got(s,c,{src:SRC.epa}):null}});
+
+// ---- reading a series, its changes, and whether a change stands out
+// United States and other states, from compare.json. Population is left out: it is a 5-year average, so only used to divide by.
+function natl(m,n){const key={unemp:"unemp",employed:"employed",jobs:"jobs",hpi:"hpi",permits12:"permits_monthly",permitsy:"permits_annual",rent:"rent",burden:"burden",income:"income",poverty:"poverty",homevalue:"homevalue",degree:"degree",uninsured:"uninsured",athome:"athome",violent:"violent",property:"property"}[m.id];
+  if(!key)return null;const r=cmp(key,n);if(!r)return null;r.src=/unemp|employed|jobs/.test(key)?SRC.bls:key==="hpi"?SRC.fhfa:/permit/.test(key)?SRC.bps:/violent|property/.test(key)?SRC.fbi:SRC.acs;
+  if(m.id==="permits12")r.s=rolling(r.s);return r.s.length?r:null}
+const cache=new Map();
+const read=(m,n)=>{const k=m.id+"|"+n;if(!cache.has(k)){let r=null;try{r=m.get(n)||(n===US||n===CA?natl(m,n):null)}catch(e){}
+  if(r&&r.s){r.s=r.s.filter(p=>p.v!=null&&isFinite(p.v)&&isFinite(p.t));if(!r.s.length)r=null}cache.set(k,r)}return cache.get(k)};
+// the point closest to a date: weekly series can have two within the window
+const at=(s,t)=>{let best,gap=.02;for(const p of s){const d=Math.abs(p.t-t);if(d<gap){best=p;gap=d}}return best};
+const diff=(m,a,b)=>m.unit==="%"||m.id==="baddays"?a-b:b?100*(a/b-1):null;
+// change over n years ending at the latest point; n=0 means since the first point
+function change(m,r,n){const p=r.s[r.s.length-1];if(m.acs&&n>0&&n<5)return{na:"overlap"};
+  const q=n?at(r.s,p.t-n):r.s[0];if(!q||q===p||m.acs&&p.t-q.t<5)return null;const c=diff(m,p.v,q.v);if(c==null||!isFinite(c))return null;
+  const out={c,from:q,to:p};
+  if(m.acs&&r.moe){const a=r.moe[p.l],b=r.moe[q.l];if(a!=null&&b!=null)out.within=Math.abs(p.v-q.v)<=Math.hypot(a,b)}
+  return out}
+const MAXAGE=[.22,.45,.85,2.6]; // years since the latest period before a figure counts as out of date
+const periodEnd=(m,p)=>/^\d{4}$/.test(p.l)?p.t+1:/Q/.test(p.l)?p.t+.25:p.t+1/12;
+// News means a change ending September 2026 or later. The window only moves forward, and never reaches back more than 9 months.
+const NEWS_FROM=Math.max(2026+8/12,now-.75),NEWS_TEXT=MON[Math.round((NEWS_FROM%1)*12)%12]+" "+Math.floor(NEWS_FROM+.01);
+function signal(m,r){
+  const p=r.s[r.s.length-1];
+  if(now-periodEnd(m,p)>MAXAGE[m.freq]+(m.id==="overdose"?.5:0))return{k:"old",text:"Out of date"};
+  if(m.acs)return{k:"acs",text:"No 1-year test"};
+  if(m.lumpy)return{k:"lumpy",text:"Too lumpy to judge",one:change(m,r,1)};
+  if(periodEnd(m,p)<NEWS_FROM+.04)return{k:"past",text:"Older change",one:change(m,r,1)};
+  const one=change(m,r,1);if(!one)return{k:"none",text:"No year-earlier figure"};
+  const limit=m.mat.pts??m.mat.pct,size=Math.abs(one.c);
+  if(size<limit)return{k:"steady",text:"Small change",one};
+  // small counts jump around by chance
+  const raw=r.counts?[r.counts[one.to.l],r.counts[one.from.l]]:m.events?[one.to.v,one.from.v]:null;
+  if(raw&&raw[0]!=null&&raw[1]!=null&&Math.abs(raw[0]-raw[1])<2.5*Math.sqrt(raw[0]+raw[1]))return{k:"chance",text:"Could be chance",one};
+  // compare with every earlier 1-year change, leaving out those that touch the pandemic years
+  const past=[];for(const q of r.s){if(q===p)continue;if(q.t>=2020&&q.t<2022.999)continue;const b=at(r.s,q.t-1);if(!b)continue;const c=diff(m,q.v,b.v);if(c!=null&&isFinite(c))past.push(Math.abs(c))}
+  const need=[104,24,8,5][m.freq];
+  if(past.length<need)return{k:"untested",text:"Too little history",one,past:past.length};
+  const below=past.filter(v=>v<size).length,rank=below/past.length;
+  return{k:rank>=.9?"alert":rank>=.75?"watch":"normal",text:rank>=.9?"Stands out":rank>=.75?"Worth watching":"Usual swing",one,below,past:past.length,score:size/limit*(1+rank)}}
+
+// ---- charts
+const COL=i=>`var(--c${i%8})`;
+const keys=lines=>'<div class="key">'+lines.map(l=>`<span><i style="background:${l.color}"></i>${esc(l.name)}</span>`).join("")+"</div>";
+function draw(el,lines,f,W,H){
+  const all=lines.flatMap(l=>l.s);if(!all.length){el.textContent="Not enough history.";return}
+  let lo=Math.min(...all.map(p=>p.v)),hi=Math.max(...all.map(p=>p.v));const pad=(hi-lo)*.08||Math.abs(hi)*.1||1;hi+=pad;lo=lo>=0?Math.max(0,lo-pad):lo-pad;
+  const t0=Math.min(...all.map(p=>p.t)),t1=Math.max(...all.map(p=>p.t)),L=62,X=t=>L+(t1===t0?.5:(t-t0)/(t1-t0))*(W-L-12),Y=v=>8+(hi-v)/(hi-lo)*(H-30);
+  let g="";for(let i=0;i<4;i++){const v=lo+(hi-lo)*i/3;g+=`<line x1="${L}" x2="${W-10}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--rule)"/><text x="${L-5}" y="${Y(v)+4}" text-anchor="end">${f(v)}</text>`}
+  const step=Math.max(1,Math.ceil((t1-t0)/(W/80)));for(let y=Math.ceil(t0);y<=t1;y+=step)g+=`<text x="${X(y)}" y="${H-6}" text-anchor="middle">${y}</text>`;
+  g+=lines.map((l,j)=>`<polyline stroke="${l.color}"${j>7?' stroke-dasharray="6 4"':""} points="${l.s.map(p=>X(p.t).toFixed(1)+","+Y(p.v).toFixed(1)).join(" ")}"/>`+(l.s.length<8?l.s.map(p=>`<circle cx="${X(p.t)}" cy="${Y(p.v)}" r="3.5" fill="${l.color}"/>`).join(""):"")).join("");
+  el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img">${g}<line class="x" y1="8" y2="${H-22}" stroke="var(--mute)" visibility="hidden"/></svg><div class="tip" hidden></div>`;
+  const svg=el.firstChild,tip=el.lastChild,x=svg.querySelector(".x"),times=[...new Set(all.map(p=>p.t))];
+  const move=e=>{const b=svg.getBoundingClientRect(),cx=(e.touches?e.touches[0].clientX:e.clientX)-b.left,a=cx/(b.width||1)*W;
+    const t=times.reduce((q,c)=>Math.abs(X(c)-a)<Math.abs(X(q)-a)?c:q);x.setAttribute("x1",X(t));x.setAttribute("x2",X(t));x.setAttribute("visibility","visible");
+    const hit=lines.map(l=>({l,p:l.s.find(p=>Math.abs(p.t-t)<.001)})).filter(h=>h.p);
+    tip.innerHTML="<b>"+label(hit[0].p.l)+"</b>"+hit.map(h=>`<div><span style="color:${h.l.color}">■</span> ${esc(h.l.name)}: ${f(h.p.v)}</div>`).join("");
+    tip.hidden=false;tip.style.left=Math.max(0,Math.min(b.width-tip.offsetWidth,cx+12))+"px"};
+  svg.onmousemove=svg.ontouchstart=svg.ontouchmove=move;svg.onmouseleave=()=>{tip.hidden=true;x.setAttribute("visibility","hidden")}}
+// ---- new.html: a short list of measures, eight places
+const CITIES4=["San Jose","Oakland","San Francisco","Santa Clara"];
+const CORE=["Santa Clara County","San Mateo County","Alameda County","Contra Costa County"];
+const raw=(file,part,key)=>{const f=D[file],s=f&&f[part],v=s&&s.cities[key];return v?zip(s.labels,v):null};
+const plain=n=>n.replace(/ County$/,"");
+add({id:"unemployed",title:"Unemployed residents",unit:"n",freq:1,topic:"Jobs",events:1,mat:{pct:8},get(n){return D.jobs?got(jobsSeries(n,"unemployed"),n,{src:SRC.edd}):null}});
+add({id:"police",title:"Police calls or incidents, past 12 months",unit:"n",freq:1,topic:"Safety",events:1,mat:{pct:10},
+  get(n){const c=n==="San Jose"?D.calls:n==="Santa Clara County"?D.sheriff:null;if(!c)return null;const s=rolling(done(zip(c.labels,c.offenses[n==="San Jose"?"All calls":"All incidents"]),c.changed));return got(s,n,{src:n==="San Jose"?SRC.sjpd:["Santa Clara County Sheriff, county open data","https://data.sccgov.org/"]})}});
+add({id:"sales",title:"Taxable sales",unit:"$",freq:3,topic:"Economy",mat:{pct:5},get(n){return kind(n)==="city"?got(raw("salestax","sales",n),n,{src:SRC.cdtfa}):null}});
+for(const [id,part,title] of [["rev","revenue","Government revenue"],["exp","spending","Government spending"]])
+  add({id,title,unit:"$",freq:3,topic:"Money",mat:{pct:8},get(n){const county=kind(n)==="county",r=raw(county?"countyfunds":"cityfunds",part,county?plain(n):n);return got(r,n,{src:SRC.sco})}});
+
+const TOPICS=[
+ ["jobs","Jobs",[["unemp","Unemployment rate"],["unemployed","Unemployed residents"],["employed","Employed residents"]]],
+ ["building","Building",[["permits12","Homes permitted, 12 months"],["permitsy","Homes permitted, by year"]]],
+ ["safety","Crime and police",[["vcount","Violent crimes"],["pcount","Property crimes"],["police","Police calls"]]],
+ ["economy","Economy and people",[["sales","Taxable sales"],["gdp","Economic output"],["pop","Population"]]],
+ ["money","City and county money",[["rev","Revenue"],["exp","Spending"]]]];
+const NOTES={
+ unemp:"Monthly, by where people live. Not seasonally adjusted.",unemployed:"Monthly, by where people live. Not seasonally adjusted.",employed:"Monthly, by where people live. Not seasonally adjusted.",
+ permits12:"Housing units authorized by building permit, added up over 12 months. Permits are not construction starts: the Census does not publish starts for cities or counties.",
+ permitsy:"Housing units authorized by building permit in each calendar year. Permits are not construction starts.",
+ vcount:"Yearly, as reported to the California Department of Justice by all agencies in the area.",pcount:"Yearly, as reported to the California Department of Justice by all agencies in the area.",
+ police:"San Jose: calls for service. Santa Clara County: Sheriff's dispatch records, which cover only the areas the Sheriff patrols. The two are not comparable, and neither counts confirmed crimes. No feed is connected yet for the other places.",
+ sales:"Yearly. Cities only; adding up cities would leave out unincorporated areas.",gdp:"Yearly, inflation-adjusted. Published for counties, not cities.",pop:"Yearly estimate from the California Department of Finance.",
+ rev:"Yearly, from the State Controller. City and county governments do different jobs, so compare within each group. San Francisco is both, so its figure is far larger.",
+ exp:"Yearly, from the State Controller. City and county governments do different jobs, so compare within each group. San Francisco is both, so its figure is far larger."};
+// [multiplier, heading] for the per-resident column
+const PER={unemployed:[1000,"Per 1,000 residents"],employed:[1000,"Per 1,000 residents"],permits12:[1000,"Per 1,000 residents"],permitsy:[1000,"Per 1,000 residents"],vcount:[100000,"Per 100,000 residents"],pcount:[100000,"Per 100,000 residents"],police:[1000,"Per 1,000 residents"],sales:[1,"Per resident"],gdp:[1,"Per resident"],rev:[1,"Per resident"],exp:[1,"Per resident"]};
+
+const num=v=>{const a=Math.abs(v);return a>=1e9?(v/1e9).toFixed(a>=1e11?0:1)+"B":a>=1e7?(v/1e6).toFixed(1)+"M":a>=1e3?Math.round(v).toLocaleString("en-US"):(+v.toFixed(a<10?2:a<100?1:0)).toLocaleString("en-US")};
+const val=(m,v)=>m.unit==="$"?"$"+num(v):m.unit==="%"?v.toFixed(1)+"%":num(v);
+const delta=(m,c)=>{const t=Math.abs(c).toFixed(1);return(+t===0?"±":c>0?"+":"−")+t+(m.unit==="%"?" pts":"%")};
+// a city without monthly permits yet falls back to calendar years, and says so
+const pick=(id,n)=>{let m=BYID[id],r=read(m,n),yearly=false;if(!r&&id==="permits12"){m=BYID.permitsy;r=read(m,n);yearly=!!r}return{m,r,yearly}};
+const pops=n=>{const r=read(BYID.pop,n);return r&&r.s};
+const perRes=(id,n,s)=>{const p=pops(n);if(!p||!PER[id])return[];return s.map(q=>{let k=null;for(const a of p)if(a.t<=q.t)k=a.v;return k?{...q,v:q.v*PER[id][0]/k}:null}).filter(Boolean)};
+const src=r=>`<a href="${r.src[1]}" target="_blank" rel="noopener">${esc(r.src[0])}</a>`;
+const COLORS=["San Jose","Oakland","San Francisco","Santa Clara",...CORE,CA];
+const color=n=>n===CA?"var(--mute)":COL(COLORS.indexOf(n));
+
+function chg(m,r,n){const x=change(m,r,n);if(!x||x.na)return"—";return`${delta(m,x.c)}<small>from ${val(m,x.from.v)}, ${label(x.from.l)}</small>`}
+
+function leads(){
+  const found=[];
+  for(const [tid,,ms] of TOPICS)for(const [id] of ms)for(const n of [...CITIES4,...CORE]){const m=BYID[id];if(m.freq>2)continue;const r=read(m,n);if(!r||r.geo!==n)continue;const s=signal(m,r);if(s.k==="alert"||s.k==="watch")found.push({tid,id,m,n,r,s})}
+  found.sort((a,b)=>(b.s.k==="alert")-(a.s.k==="alert")||b.s.score-a.s.score);
+  const items=found.slice(0,5).map(f=>{const p=f.r.s[f.r.s.length-1],o=f.s.one;return`<li><a href="#${f.tid}/${f.id}"><b>${esc(f.n)}</b>: ${esc(TOPICS.flatMap(t=>t[2]).find(x=>x[0]===f.id)[1].toLowerCase())} ${o.c>0?"up":"down"} ${delta(f.m,o.c).slice(1)}</a>
+    <small>${val(f.m,o.from.v)} in ${label(o.from.l)}, ${val(f.m,p.v)} in ${label(p.l)}. A bigger move than ${f.s.below} of ${f.s.past} earlier yearly changes.</small></li>`}).join("");
+  return`<section class="card"><h2>Possible story leads</h2>${items?`<ul>${items}</ul>`:"<p>No monthly figure has moved unusually far in the past year.</p>"}<small>Monthly figures ending ${NEWS_TEXT} or later. A screen for what to look into, not proof of a trend. Check the source before publishing.</small></section>`}
+
+let mode="level",years=5,picked=null,last="";
+function render(){
+  const [a,b]=location.hash.slice(1).split("/");
+  const topic=TOPICS.find(t=>t[0]===a)||TOPICS[0],id=(topic[2].find(x=>x[0]===b)||topic[2][0])[0],m=BYID[id];
+  $("tabs").innerHTML=TOPICS.map(t=>`<a href="#${t[0]}"${t===topic?' aria-current="page"':""}>${t[1]}</a>`).join("");
+  const groups=[["Cities",CITIES4],[id==="unemployed"?"Counties":"Counties",CORE],["For reference",[CA]]];
+  if(last!==id){last=id;mode="level";const have=[...CITIES4.slice(0,3)].filter(n=>pick(id,n).r);picked=new Set(have.length?have:CORE.filter(n=>pick(id,n).r))}
+  const per=PER[id],heads=["Place","Latest",per?per[1]:null,"1 year","5 years"].filter(Boolean);
+  let body="",missing=[];const sources=new Map();
+  for(const [g,places] of groups){let rows="";
+    for(const n of places){const {m:mm,r,yearly}=pick(id,n);
+      if(!r||r.geo!==n){if(n!==CA)missing.push(n);continue}
+      sources.set(r.src[0],r);const p=r.s[r.s.length-1],pr=perRes(id,n,r.s),pl=pr[pr.length-1];
+      rows+=`<tr><th scope="row"><button data-place="${esc(n)}" aria-pressed="${picked.has(n)}"><i style="background:${color(n)}"></i>${esc(n)}</button></th><td><b>${val(mm,p.v)}</b><small>${label(p.l)}${yearly?", yearly total":""}</small></td>${per?`<td>${pl&&pl.l===p.l?val(mm,pl.v):"—"}</td>`:""}<td>${chg(mm,r,1)}</td><td>${chg(mm,r,5)}</td></tr>`}
+    if(rows)body+=`<tr class="g"><th colspan="${heads.length}">${g}</th></tr>`+rows}
+  $("page").innerHTML=(a?"":leads())+`<div class="row">${topic[2].map(([k,t])=>`<a class="pill" href="#${topic[0]}/${k}"${k===id?' aria-current="true"':""}>${t}</a>`).join("")}</div>
+   <p class="sub">${NOTES[id]}</p>
+   <div class="card scroll"><table><thead><tr>${heads.map(x=>`<th>${x}</th>`).join("")}</tr></thead><tbody>${body}</tbody></table>
+   ${missing.length?`<small>No figure for ${missing.join(", ")}.</small>`:""}</div>
+   <div class="card"><div class="row" id="ctl">${[["level",m.unit==="%"?"Rate":"Totals"],["per",per?per[1]:null],["yoy","Change from a year earlier"]].filter(x=>x[1]).map(([k,t])=>`<button data-mode="${k}" aria-pressed="${mode===k}">${t}</button>`).join("")}<span class="sp"></span>${[[2,"2 years"],[5,"5 years"],[10,"10 years"],[0,"All"]].map(([k,t])=>`<button data-years="${k}" aria-pressed="${years===k}">${t}</button>`).join("")}</div>
+   <div id="key"></div><div id="chart" class="chart"></div><small>Select places in the table to add or remove lines. Point at the chart for exact figures.</small></div>
+   <p><small>Source: ${[...sources.values()].map(src).join("; ")}.</small></p>`;
+  const lines=[];
+  for(const n of COLORS){if(!picked.has(n))continue;const {m:mm,r}=pick(id,n);if(!r||r.geo!==n)continue;
+    let s=mode==="per"?perRes(id,n,r.s):mode==="yoy"?r.s.map(p=>{const q=at(r.s,p.t-1),c=q&&diff(mm,p.v,q.v);return c!=null&&isFinite(c)?{...p,v:c}:null}).filter(Boolean):r.s;
+    if(years&&s.length){const end=s[s.length-1].t;s=s.filter(p=>p.t>=end-years-.001)}
+    if(s.length)lines.push({name:n,color:color(n),s})}
+  $("key").innerHTML=keys(lines);
+  const el=$("chart");if(lines.length)draw(el,lines,mode==="yoy"?v=>delta(m,v):v=>val(m,v),Math.max(320,el.clientWidth),300);else el.textContent="Select a place in the table.";
+  $("page").querySelectorAll("[data-place]").forEach(x=>x.onclick=()=>{const n=x.dataset.place;picked.has(n)?picked.delete(n):picked.add(n);render()});
+  $("ctl").querySelectorAll("button").forEach(x=>x.onclick=()=>{if(x.dataset.mode)mode=x.dataset.mode;else years=+x.dataset.years;render()});
+}
+const FILES="jobs housing compare pop solved calls sheriff salestax cityfunds countyfunds gdp".split(" ");
+(async()=>{
+  await Promise.all(FILES.map(async f=>{try{const r=await fetch(f+".json",{cache:"no-cache"});if(r.ok)D[f]=await r.json()}catch(e){}}));
+  D.jobIndex={};
+  for(const a of (D.jobs?D.jobs.areas:[])){const k=a.kind==="place"?"city":a.kind;if(k==="state"){D.jobIndex[CA]=a;continue}
+    const n=k==="city"?a.name.replace(/ (city|town|CDP)$/,""):a.kind==="county"&&!a.name.endsWith("County")?a.name+" County":a.name;
+    if(k==="city"&&D.jobIndex[n]&&/CDP$/.test(a.name))continue;D.jobIndex[n]=a;PLACES[n]={name:n,kind:k,county:a.counties[0]}}
+  const missing=FILES.filter(f=>!D[f]);
+  $("status").textContent=missing.length?"Some data files did not load: "+missing.join(", "):"";
+  window.addEventListener("hashchange",render);render()})();
+</script>
+</html>
