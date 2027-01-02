@@ -2,7 +2,7 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Bay Area situation board</title>
+<title>Bay Area Data Desk</title>
 <style>
 :root{color-scheme:light dark;--bg:#eef1f5;--card:#fff;--ink:#121417;--mute:#565e6a;--rule:#d9dee5;--head:#0f1f36;--headink:#c3d0e4;--good:#1668c4;--bad:#c2500f;--flat:#5b6470;
  --c0:#1f6fd1;--c1:#d95f1e;--c2:#008f73;--c3:#a66f00;--c4:#b84a80;--c5:#6b55c4;--c6:#707784;--c7:#17191c;--up:#d95f1e;--down:#1f6fd1}
@@ -59,8 +59,78 @@ svg{width:100%;height:auto;display:block}.spark svg,svg.sp{width:auto}svg text{f
 details>summary{cursor:pointer;font-weight:650;padding:.4rem 0}
 @media(max-width:60rem){.line{grid-template-columns:1fr auto}.line>span:nth-child(3){grid-column:1/-1}}
 @media(max-width:40rem){header{position:static}main{padding:.7rem}h1{font-size:1.4rem}td:first-child,th:first-child{min-width:8rem;font-size:.82rem}}
+:root{--head:#102c3d;--bg:#f3f5f6;--ink:#142f41;--mute:#506679;--rule:#dbe3e8;--accent:#006d68;--wash:#e4f3ef}
+@media(prefers-color-scheme:dark){:root{--head:#09202e;--bg:#0c1821;--ink:#eef6fb;--card:#132532;--mute:#adc0cd;--rule:#324754;--accent:#65dfca;--wash:#173c40}}
+header strong{font: bold 22px Georgia,serif;letter-spacing:-.65px}
+header strong:before{content:"";display:inline-block;background:#65d8bb;width:5px;height:16px;box-shadow:8px -5px #65d8bb,16px -10px #65d8bb;margin:10px 18px -2px 0;transform:scale(.78)}
+header .in{padding-block:.8rem;justify-content:space-between}header a{font-size:14px}
+.desk{font-variant-numeric:tabular-nums}
+.desk button,.desk select,.desk input{min-height:36px;font-size:14px}
+.desk button:hover,.desk select:hover{border-color:var(--accent)}
+.desk button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--card)}
+.desk :focus-visible{outline:3px solid var(--c0);outline-offset:2px}
+.dline{display:flex;align-items:center;flex-wrap:wrap;gap:7px}
+.dspread{justify-content:space-between}
+.dtop{margin:8px 0 19px}
+.dcap{font:bold 11px/1.5 system-ui;letter-spacing:1.4px;text-transform:uppercase;color:var(--accent)}
+.desk #focusplace{font:bold clamp(25px,3vw,38px) Georgia;letter-spacing:-1px;background:transparent;border:0;padding:0;width:auto;max-width:min(95%,470px);field-sizing:content}
+.desk option,.desk optgroup{background:var(--card);font:16px system-ui}
+.desk .dtiles{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:18px}
+.dtiles button{padding:13px 15px;text-align:left;border-radius:9px;min-width:0}
+.dtiles button.active{box-shadow:inset 0 3px var(--accent);border-color:var(--accent)}
+.dtiles b{display:block;font-size:clamp(22px,2vw,30px);letter-spacing:-.8px;margin:3px 0}
+.dtiles small,.dpanel small,.dmenu small{font-size:12px}
+.dgrid{display:grid;grid-template-columns:290px minmax(0,1fr);gap:18px;align-items:start}
+.dpanel,.dmenu{background:var(--card);border:1px solid var(--rule);border-radius:10px;min-width:0}
+.dmenu{padding:14px;position:sticky;top:85px}
+.dmenu input{width:100%;margin:10px 0;padding:10px}
+#mlist{overflow-y:auto;max-height:min(64vh,685px);scrollbar-width:thin}
+#mlist button{display:flex;width:100%;text-align:left;padding:8px;align-items:center;justify-content:space-between;gap:7px;border:0;font-size:13px}
+#mlist strong{white-space:nowrap}
+#mlist button.active,#mlist button:hover{background:var(--wash);color:var(--accent)}
+#mlist small{display:block;font-weight:400}
+#mlist h3{border-top:1px solid var(--rule);padding:11px 8px 4px;margin-top:6px}
+.dpanel{padding:clamp(14px,1.7vw,26px);scroll-margin-top:90px}
+.dpanel h1{font:bold clamp(23px,2.2vw,31px)/1.15 Georgia;letter-spacing:-.55px;margin:5px 0 8px}
+.dpanel p{font-size:14px;color:var(--mute)}
+.dpanel .dplace{font-size:13px;min-height:30px;padding:4px 9px;border-radius:18px}
+.dpanel .dplace[aria-pressed=true]{background:var(--wash);color:var(--accent);border-color:var(--wash)}
+.dpanel .dcontrols{margin:13px 0 5px;border-top:1px solid var(--rule);padding-top:14px}
+.dpanel .dcontrols button{font-size:13px;min-height:31px}
+.dpanel .dswatch{width:10px;height:10px;display:inline-block;border-radius:50%;margin-right:6px;background:var(--series)}
+#dplot{position:relative;touch-action:pan-y}
+#dplot svg{display:block;overflow:visible}
+#dplot text{fill:var(--mute);font:12px system-ui}
+#dtooltip{position:absolute;background:var(--card);border:1px solid var(--rule);box-shadow:0 4px 16px #00142120;border-radius:7px;font-size:12px;padding:9px;pointer-events:none;top:0;z-index:4;max-width:95%}
+.dpanel td,.dpanel th{padding:9px 5px;min-width:0;position:static;vertical-align:middle}
+.dpanel td:first-child,.dpanel th:first-child{min-width:0}
+.dpanel td small{margin-top:2px}
+.dpanel tr:first-child td{font-weight:bold;background:var(--wash)}
+.dpanel details{margin-top:14px;color:var(--mute);font-size:14px}
+.dpanel summary{cursor:pointer;font-weight:600}
+.dpanel a,.dtop a{color:var(--accent);text-underline-offset:3px}
+.dnote{border-left:3px solid var(--accent);padding-left:10px;margin:12px 0}
+.dmobile{display:none}
+@media(max-width:960px){
+header{position:static}header nav{flex-wrap:nowrap;overflow:auto;white-space:nowrap;max-width:100%}
+.dgrid{grid-template-columns:225px minmax(0,1fr);gap:10px}
+.dmenu{top:8px;padding:9px}.desk .dtiles{gap:6px}.dtiles button{padding:9px}
+}
+@media(max-width:760px){
+main{padding:12px}.dgrid{display:flex;flex-direction:column}.dpanel,.dmenu{width:100%;position:static}
+.dmenu{order:2;scroll-margin-top:10px}.dmobile{display:inline-block}.dpanel{scroll-margin-top:8px}
+.desk .dtiles{display:flex;overflow:auto;scroll-snap-type:x proximity}.dtiles button{min-width:155px;scroll-snap-align:start}
+.dtop{margin:0 0 10px}.dpanel table{font-size:12px}.dpanel td,.dpanel th{padding:7px 2px;overflow-wrap:anywhere}.dpanel th{font-size:11px}
+.dpanel td small{font-size:11px}.dpanel .dabs{display:none}.dpanel .dswatch{width:8px;height:8px;margin-right:3px}
+}
+@media print{header,.dmenu,.dtiles,.desk button,.desk .dtiles,.dtop a{display:none}.dgrid{display:block}.dpanel{border:0}}
+#rawrows th,#rawrows td{white-space:nowrap;overflow-wrap:normal;padding:8px}
+#rawrows th{position:sticky;top:0;background:var(--card)}
+.dpanel p:empty{display:none}
+.dmenu span{overflow-wrap:anywhere}
+.dtop>div{max-width:100%}
 </style>
-<header><div class="in"><strong>Bay Area situation board</strong><nav id="nav"></nav></div></header>
+<header><div class="in"><strong>Bay Area Data Desk</strong><nav id="nav"></nav></div></header>
 <main><div id="status" role="status">Loading figures…</div><div id="page"></div></main>
 <div id="stip" hidden></div>
 <script>
@@ -184,8 +254,8 @@ acs("athome","Workers who work from home","%","Jobs","people",10,{pts:2});
 // San Francisco is one government: where a source has no county row, the city row is the same area
 const tab=(file,n,i)=>{const f=D[file];if(!f)return null;const r=f.places[n]||(n==="San Francisco County"?f.places["San Francisco"]:null);return r&&r[i]?zip(f.labels,r[i]):null};
 add({id:"pop",title:"Population",unit:"n",freq:3,topic:"People",mat:{pct:1},
-  get(n){if(isState(n)&&n!==CA){const r=cmp("pop",n);return r&&{...r,src:SRC.acs}}
-    const one=x=>tab("pop",x,0);return got(n===REGION?sumRegion(one):one(n),n,{src:SRC.dof})||(n===CA&&cmp("pop",n)?{...cmp("pop",n),src:SRC.acs}:null)}});
+  get(n){if(isState(n)&&n!==CA)return null;
+    const one=x=>tab("pop",x,0);return got(n===REGION?sumRegion(one):one(n),n,{src:SRC.dof})}});
 ["Median age","Hispanic or Latino","White, not Hispanic","Black, not Hispanic","Asian, not Hispanic","Born outside the United States","Occupied homes that are rented"].forEach((t,i)=>
   add({id:"demo"+i,title:t,unit:i?"%":"n",freq:3,topic:"People",acs:1,mat:{pts:2},get(n){return got(tab("demographics",n,i),n,{src:SRC.acs})}}));
 
@@ -221,7 +291,7 @@ add({id:"bart",title:"BART average weekday entries",unit:"n",freq:1,topic:"Trans
 add({id:"air",title:"Airline passengers departing, past 12 months",unit:"n",freq:1,topic:"Transportation",mat:{pct:5},
   get(n){const a=AIRPORT[n],s=a&&tab("airports",a,0);return s?got(rolling(s),a,{src:SRC.air}):null}});
 add({id:"water",title:"Home water use, gallons per person per day",unit:"n",freq:1,topic:"Environment",mat:{pct:10},
-  get(n){const u={"San Jose":"San Jose Water Company","Oakland":"East Bay Municipal Utilities District","San Francisco":"San Francisco Public Utilities Commission"}[n],s=u&&tab("water",u,0);return s?got(s,u,{src:["State Water Resources Control Board","https://www.waterboards.ca.gov/water_issues/programs/conservation_portal/"]}):null}});
+  get(n){const u={"San Jose":"San Jose Water Company","Oakland":"East Bay Municipal Utility District","San Francisco":"San Francisco Public Utilities Commission"}[n],s=u&&tab("water",u,0);return s?got(s,u,{src:["State Water Resources Control Board","https://www.waterboards.ca.gov/water_issues/programs/conservation_portal/"]}):null}});
 
 const wageAt=(n,i)=>{const f=D.wages,a=f&&f.areas[n];return a&&a["All jobs"]?zip(f.quarters,a["All jobs"][i]):null};
 add({id:"wage",title:"Average weekly wage",unit:"$",freq:2,topic:"Jobs",mat:{pct:5},note:"Bonuses and stock pay can swing one quarter.",
@@ -230,7 +300,7 @@ add({id:"wage",title:"Average weekly wage",unit:"$",freq:2,topic:"Jobs",mat:{pct
     const c=kind(n)==="city"?countyOf(n):n,s=c&&wageAt(c,1);return s?got(s,c,{src:SRC.edd}):null}});
 const vc=i=>n=>{const f=D.vc;if(!f)return null;const q=Object.keys(f.quarters).sort();if(!q.some(k=>f.quarters[k].areas[n]))return null;
   return rolling4(q.map(k=>{const a=f.quarters[k].areas[n];return{l:k,t:when(k),v:a&&a["All industries"]?a["All industries"][i]:0}}))};
-const rolling4=s=>s.slice(3).map((p,i)=>({...p,v:s[i].v+s[i+1].v+s[i+2].v+p.v}));
+const rolling4=s=>s.slice(3).flatMap((p,i)=>p.t-s[i].t===.75?[{...p,v:s[i].v+s[i+1].v+s[i+2].v+p.v}]:[]);
 for(const [id,i,title,unit] of [["vcd",1,"Private capital raised, past 4 quarters","$"],["vcn",0,"Private capital filings, past 4 quarters","n"]])
   add({id,title,unit,freq:2,topic:"Economy",events:i===0,mat:{pct:20},noalert:i===1,lumpy:i===1,note:"SEC Form D company filings, not a venture capital count. A few very large raises can move the total.",
     get(n){const f=vc(i);const s=n===REGION?sumRegion(f):f(n);if(s)return got(s,n,{src:SRC.sec});if(kind(n)==="city"){const c=countyOf(n);return got(f(c),c,{src:SRC.sec})}return null}});
@@ -637,13 +707,242 @@ function countyMap(){
     p.onmousemove=e=>{const b=$("map").getBoundingClientRect();tip.innerHTML=`<b>${esc(n)}</b><br>${v[n]==null?"No figure":f(v[n])}`;tip.hidden=false;tip.style.left=Math.max(0,Math.min(b.width-tip.offsetWidth,e.clientX-b.left+14))+"px";tip.style.top=e.clientY-b.top+12+"px"};
     p.onmouseleave=()=>tip.hidden=true;p.onclick=()=>location.hash=pagehref(n)})}
 
+// Dashboard uses the existing file readers. Keep its derived measures out of the
+// older alert scoring and annual ranking routines.
+let deskObserver;
+function safeHash(s){try{return decodeURIComponent(s)}catch{return ""}}
+const dCities=["San Jose","Oakland","San Francisco"],dCounties=["Santa Clara","Alameda","Contra Costa","San Mateo","San Francisco"].map(n=>n+" County");
+const dMetrics=[...M];
+for(const [id,title] of [["force","Civilian labor force"],["unemployed","Unemployed residents"]]){
+  dMetrics.push({id,title,topic:"Jobs",unit:"n",freq:1,note:"Based on where people live. Not seasonally adjusted.",
+    get(n){return got(n===REGION?sumRegion(c=>jobsSeries(c,id)):jobsSeries(n,id),n,{src:SRC.edd})}});
+}
+for(const [id,title] of [["permitsy","Homes permitted per 1,000 residents"],["homicides","Reported homicides per 100,000"],["traffic","Traffic deaths per 100,000"],["vcount","Reported violent crimes per 100,000 (DOJ)"],["pcount","Reported property crimes per 100,000 (DOJ)"]]){
+  const base=BYID[id],scale=id==="permitsy"?1000:100000;
+  dMetrics.push({id:id+"pc",title,unit:"n",topic:base.topic,freq:3,rate:true,
+    note:"Calculated from annual counts and same-year California Department of Finance population estimates. Rates can swing sharply in small places.",
+    get(n){const a=read(base,n),b=read(BYID.pop,n);if(!a||!b||a.geo!==n||b.geo!==n)return null;
+      const pop=new Map(b.s.map(p=>[p.l,p.v]));
+      return got(a.s.filter(p=>pop.get(p.l)>0).map(p=>({...p,v:p.v*scale/pop.get(p.l)})),n,{src:a.src,extra:b.src})}});
+}
+for(const id of ["OBESITY","DIABETES","CSMOKING","ACCESS2"]){
+  dMetrics.push({id,title:({OBESITY:"Adult obesity",DIABETES:"Adults with diabetes",CSMOKING:"Adults who smoke",ACCESS2:"Adults 18–64 without health insurance"})[id],unit:"%",topic:"Health",freq:3,
+    note:"CDC PLACES model estimate. Only the available snapshot is shown.",
+    get(n){const d=D.data,c=kind(n)==="city"?countyOf(n):n,k=d&&Object.keys(d.places).find(x=>d.places[x]===c),v=k&&d.metrics[id]?.values[k];
+      return v?got(zip([String(v.when)],[v.v]),c,{src:["CDC PLACES","https://www.cdc.gov/places/"]}):null}});
+}
+const dPeriod=(m,l)=>m.acs?(+l-4)+"–"+l:label(l);
+const dFmt=(m,v)=>v==null?"—":(m.unit==="$"?"$":"")+v.toLocaleString("en-US",{maximumFractionDigits:2,minimumFractionDigits:m.unit==="%"?1:0})+(m.unit==="%"?"%":"");
+const dColors=["var(--accent)","var(--c1)","var(--c0)","var(--c4)","var(--c3)","var(--c5)","var(--mute)","var(--ink)"];
+const dDot=i=>'<i class="dswatch" style="--series:'+dColors[i]+'"></i>';
+function dModel(m,names,years,mode){
+  const rows=[],missing=[];
+  for(const name of names){
+    const r=read(m,name);
+    if(!r){missing.push(name);continue}
+    if(rows.some(a=>a.geo===r.geo))continue;
+    const points=new Map(r.s.map(p=>[p.l,p]));
+    rows.push({...r,name,points});
+  }
+  const common=rows.length?rows[0].s.filter(p=>rows.every(r=>r.points.has(p.l))):[];
+  const end=common.at(-1),lag=m.acs?5:1;
+  const dates=end?common.filter(p=>!years||p.t>=end.t-years-.0001):[];
+  for(const r of rows){
+    r.last=end&&r.points.get(end.l);
+    r.prior=end&&at(r.s,end.t-lag);
+    r.change=r.prior?diff(m,r.last.v,r.prior.v):null;
+    r.plot=dates.flatMap(({l,t})=>{
+      const p=r.points.get(l),prev=mode==="change"?at(r.s,t-lag):null;
+      const v=mode==="change"?prev&&diff(m,p.v,prev.v):p.v;
+      return Number.isFinite(v)?[{l,t,v}]:[];
+    });
+  }
+  return {rows,missing,dates,end,lag};
+}
+function desk(){
+  const query=new URLSearchParams(location.hash.split("?")[1]||"");
+  const valid=[...new Set([...dCities,"Santa Clara",...dCounties,...BENCH,...Object.keys(PLACES).filter(n=>["city","county"].includes(kind(n))).sort()])];
+  let focus=valid.includes(query.get("place"))?query.get("place"):dCities[0];
+  const peers=()=>kind(focus)==="county"?dCounties:dCities;
+  let names=[...new Set([focus,...(query.has("with")?query.getAll("with"):peers()).filter(n=>valid.includes(n))])].slice(0,8);
+  let metric=dMetrics.find(m=>m.id===query.get("metric"))||BYID.unemp;
+  let years=["3","5","10","0"].includes(query.get("years"))?+query.get("years"):5;
+  let mode=query.get("view")==="change"||(!query.has("view")&&metric.index)?"change":"level";
+  const options=(list,selected)=>list.map(n=>'<option '+(n===selected?"selected":"")+'>'+esc(n)+'</option>').join("");
+  $("page").innerHTML=`<div class="desk">
+    <div class="dline dspread dtop"><div><div class="dcap">Place overview</div><select id="focusplace" aria-label="Focus place">${options(valid,focus)}</select></div>
+    <div class="dline"><button id="dcities">Cities</button><button id="dcounties">Counties</button><button id="dbench">State &amp; U.S.</button><button class="dmobile" id="browse">All measures ↓</button><a id="profile">Full profile ↗</a></div></div>
+    <div class="dtiles" id="dtiles"></div>
+    <div class="dgrid"><aside class="dmenu"><div class="dline dspread"><b>Measures</b><small id="total"></small></div>
+    <input id="dsearch" type="search" aria-label="Search measures" placeholder="Search rent, crime, jobs…"><div id="mlist"></div></aside>
+    <section class="dpanel" id="dpanel"></section></div></div>`;
+  function selectMetric(id){
+    metric=dMetrics.find(m=>m.id===id);mode=metric.index?"change":"level";
+    render();if(matchMedia("(max-width:760px)").matches)$("dpanel").scrollIntoView();
+  }
+  function choose(n,group){
+    focus=n;names=[...new Set([n,...group])];$("focusplace").value=n;
+    if(!read(metric,n))metric=dMetrics.find(m=>read(m,n))||BYID.unemp;
+    mode=metric.index?"change":"level";$("dsearch").value="";render();
+  }
+  $("focusplace").onchange=e=>{const n=e.target.value;choose(n,kind(n)==="county"?dCounties:BENCH.includes(n)?[...dCities,...BENCH]:dCities)};
+  $("dcities").onclick=()=>choose(dCities.includes(focus)?focus:dCities[0],dCities);
+  $("dcounties").onclick=()=>choose(dCounties.includes(focus)?focus:dCounties[0],dCounties);
+  $("dbench").onclick=()=>{names=[...new Set([focus,...peers(),CA,US])];render()};
+  $("browse").onclick=()=>{$("dsearch").scrollIntoView();$("dsearch").focus()};
+  $("dsearch").oninput=menu;
+  function menu(){
+    const scroll=$("mlist").scrollTop;
+    const term=$("dsearch").value.trim().toLowerCase(),groups=new Map();
+    for(const m of dMetrics){
+      const tags={vcd:"venture capital vc funding",vcn:"venture capital vc",air:"travel flights airport",bart:"travel transit ridership",hpi:"house prices",fent:"drugs",homicides:"murder",permitsy:"construction permits",pop:"demographics",wage:"pay salary",gdp:"gdp"}[m.id]||"";
+      if(![m.topic,m.title,tags,m.id,m.id.startsWith("permits")?"housing permits":"",m.rate?"rate":""].join(" ").toLowerCase().includes(term))continue;
+      const r=read(m,focus);
+      if(!r&&!term)continue;
+      if(!groups.has(m.topic))groups.set(m.topic,[]);
+      groups.get(m.topic).push({m,r});
+    }
+    $("total").textContent=[...groups.values()].flat().length+" shown";
+    $("mlist").innerHTML=[...groups].map(([topic,items])=>'<h3 class="dcap">'+esc(topic)+'</h3>'+items.map(({m,r})=>{
+      const p=r?.s.at(-1);
+      return `<button data-m="${m.id}" class="${metric===m?"active":""}"><span>${esc(nm(m))}<small>${p?esc((r.geo!==focus?short(r.geo)+" · ":"")+dPeriod(m,p.l)):"Unavailable here"}</small></span><strong>${p?m.rate?dFmt(m,p.v):val(m,p.v):"—"}</strong></button>`
+    }).join("")).join("")||"<p>No measures found. Try a topic such as Housing.</p>";
+    $("mlist").scrollTop=scroll;
+    $("mlist").querySelectorAll("button").forEach(b=>b.onclick=()=>selectMetric(b.dataset.m));
+  }
+  function render(){
+    const m=metric;
+    document.title=focus+" · "+m.title+" | Bay Area Data Desk";
+    const params=new URLSearchParams({place:focus,metric:m.id,years,view:mode});
+    for(const n of names.length===1?[""]:names.slice(1))params.append("with",n);
+    history.replaceState(null,"","#/desk?"+params);
+    $("profile").href=pagehref(focus);$("profile").hidden=BENCH.includes(focus);
+    const tileIds=["unemp","employed",kind(focus)==="county"?"permits12":"permitsy","rent","violent","vcountpc","pop","income","jobs","homevalue","vcd"];
+    $("dtiles").innerHTML=tileIds.map(id=>dMetrics.find(x=>x.id===id)).filter(x=>read(x,focus)?.geo===focus).slice(0,5).map(x=>{
+      const r=read(x,focus),p=r.s.at(-1),lag=x.acs?5:1,c=change(x,r,lag);
+      const title={permitsy:"Homes permitted",permits12:"Permitted · 12 mo.",vcountpc:"Violent crime / 100k",violent:"Violent crime / 100k",income:"Household income"}[x.id]||nm(x);
+      return `<button data-m="${x.id}" class="${m===x?"active":""}">${esc(title)}<b>${x.rate?dFmt(x,p.v):val(x,p.v)}</b><small>${dPeriod(x,p.l)}${c?.c!=null?" · "+delta(x,c.c)+" / "+lag+"y":""}</small></button>`
+    }).join("");
+    $("dtiles").querySelectorAll("button").forEach(b=>b.onclick=()=>selectMetric(b.dataset.m));
+    menu();deskObserver?.disconnect();
+    const {rows,missing,dates,end,lag}=dModel(m,names,years,mode);
+    const choices=[...new Set([...names.slice(1),...peers(),...BENCH])].filter(n=>n!==focus);
+    const buttons=(key,values,current)=>values.map(([v,t])=>`<button data-${key}="${v}" aria-pressed="${v===current}">${t}</button>`).join("");
+    const sources=[...new Map(rows.flatMap(r=>[r.src,r.extra]).filter(Boolean).map(src=>[src[1],src])).values()];
+    const latest=end?dPeriod(m,end.l):"";
+    const note=[m.note,m.id==="vcd"||m.id==="vcn"?"The calculation assumes zero filings for a place absent from a quarter.":null,m.acs?"Each point covers five years. Adjacent windows overlap. Changes use separate five-year periods.":null,m.acs&&m.unit==="$"?"Dollar amounts use each survey’s own price year. Changes include inflation.":null,m.id==="employed"?"Counts employed people by residence, including those who commute elsewhere.":null,m.id==="rent"?"Gross rent paid by existing tenants, including utilities. This is a survey estimate, separate from current asking rents.":null,m.id==="permitsy"?"Units authorized for construction. Completion dates may differ.":null,m.id==="violent"||m.id==="property"?"FBI series. State DOJ counts are available separately.":null].filter(Boolean).join(" ");
+    $("dpanel").innerHTML=`<div class="dline dspread"><span class="dcap">${esc(m.topic)} · ${m.acs?"5-year estimates":end?.l.length===7&&end.l.includes("-")?"Monthly":end?.l.includes("Q")?"Quarterly":m.freq===0?"Weekly":"Annual"}</span><button class="dmobile" id="jump">Measures ↓</button></div>
+      <h1>${esc(m.title)}</h1>
+      <div class="dline"><b>${esc(focus)}</b>${choices.map(n=>`<button class="dplace" data-n="${esc(n)}" aria-pressed="${names.includes(n)}">${names.includes(n)?"✓ ":"+ "}${esc(n)}</button>`).join("")}
+      <select id="dadd" aria-label="Add a comparison place" style="width:9rem"><option value="">Add place…</option>${options(valid.filter(n=>!names.includes(n)))}</select><button id="solo">Solo</button></div>
+      <p id="dmsg" role="status">${missing.length?"No series for "+esc(missing.join(", "))+". ":""}${rows.some(r=>r.name!==r.geo)?"Coverage shown below may differ from the selected places. Shared series appear once.":""}</p>
+      ${end?`<div class="dline dspread dcontrols"><div class="dline">${buttons("view",[["level","Levels"],["change",lag+"-year change"]],mode)}</div><div class="dline">${buttons("years",[[3,"3Y"],[5,"5Y"],[10,"10Y"],[0,"All"]],years)}</div></div>
+      <div class="dline" style="font-size:13px;margin:10px 0">${rows.map((r,i)=>`<span title="${esc(r.geo)}">${dDot(i)}${esc(short(r.geo))}</span>`).join("")}</div>
+      <div id="dplot"></div><div class="dline dspread"><b>Latest common period · ${latest}</b><small>Change over ${lag} year${lag===1?"":"s"}</small></div>
+      <table><thead><tr><th>Coverage</th><th>Earlier</th><th>${latest}</th>${m.unit!=="%"?'<th class="dabs">Difference</th>':""}<th>Change</th></tr></thead>
+      <tbody>${rows.map((r,i)=>{
+        const p=r.last,q=r.prior,moe=r.moe?.[p.l],old=r.moe?.[q?.l],within=moe!=null&&old!=null&&Math.abs(p.v-q.v)<=Math.hypot(moe,old);
+        return `<tr><td>${dDot(i)}${esc(short(r.geo))}${r.geo!==r.name?"<small>"+esc(r.geo===short(r.geo)?"For "+r.name:r.geo)+"</small>":""}</td>
+          <td>${dFmt(m,q?.v)}${q?"<small>"+dPeriod(m,q.l)+"</small>":""}</td><td>${dFmt(m,p.v)}${moe!=null?"<small>±"+dFmt(m,moe)+"</small>":""}</td>
+          ${m.unit!=="%"?`<td class="dabs">${q?(p.v>q.v?"+":p.v<q.v?"−":"")+dFmt(m,Math.abs(p.v-q.v)):"—"}</td>`:""}
+          <td>${r.change==null?"—":delta(m,r.change)}${within?"<small>Within error</small>":""}</td></tr>`
+      }).join("")}</tbody></table>
+      ${rows.some(r=>r.s.at(-1).l!==end.l)?"<p>More recent releases available separately — "+rows.filter(r=>r.s.at(-1).l!==end.l).map(r=>esc(short(r.geo))+" ("+dPeriod(m,r.s.at(-1).l)+")").join(", ")+".</p>":""}
+      <div class="dline" style="margin-top:14px"><button id="dexport">Download CSV</button><button id="dcopy">Copy figures &amp; sources</button><button id="dlink">Copy link</button><small role="status" id="dfeedback"></small></div>`:"<p>No shared observations. Remove a comparison or choose a different measure.</p>"}
+      ${end?'<details id="rawview"><summary>Historical values · '+dates.length+' periods</summary><div id="rawrows" style="overflow:auto;max-height:375px"></div></details>':""}
+      <div class="dnote"><p>${esc(note)}</p><p>${sources.map(src=>srcLink({src})).join(" · ")}</p></div>
+      <details><summary>How to read these figures</summary>Overview cards show the latest observation for the focus place. The chart and download use dates shared by all available series in the selection. The table uses the latest shared date and the earlier observation for each series. A dash indicates an unavailable figure or change that cannot be calculated. Percentage rates change in percentage points. Other changes are relative, except unhealthy days, which use days. Survey margins appear where available. “Within error” means the absolute difference does not exceed the two margins combined in quadrature. <a href="#/method">Full methodology</a></details>`;
+    $("jump").onclick=$("browse").onclick;
+    const toggle=n=>{
+      if(!n)return;
+      if(names.includes(n))names=names.filter(x=>x!==n);
+      else if(names.length===8){$("dmsg").textContent="Remove a place before adding a ninth.";$("dadd").value="";return}
+      else names.push(n);
+      render();
+    };
+    $("dadd").onchange=e=>toggle(e.target.value);
+    $("solo").onclick=()=>{names=[focus];render()};
+    $("dpanel").querySelectorAll("[data-n]").forEach(b=>b.onclick=()=>toggle(b.dataset.n));
+    if(!end)return;
+    $("dpanel").querySelectorAll("[data-years]").forEach(b=>b.onclick=()=>{years=+b.dataset.years;render()});
+    $("dpanel").querySelectorAll("[data-view]").forEach(b=>b.onclick=()=>{mode=b.dataset.view;render()});
+    $("rawview").ontoggle=e=>{
+      if(!e.target.open||$("rawrows").innerHTML)return;
+      $("rawrows").innerHTML='<table><thead><tr><th>Period</th>'+rows.map(r=>'<th>'+esc(short(r.geo))+'</th>').join("")+'</tr></thead><tbody>'+
+        dates.slice().reverse().map(p=>'<tr><td>'+dPeriod(m,p.l)+'</td>'+rows.map(r=>'<td>'+dFmt(m,r.points.get(p.l).v)+'</td>').join("")+'</tr>').join("")+'</tbody></table>';
+    };
+    const graph=$("dplot");
+    const redraw=()=>deskPlot(graph,rows,m,mode);
+    redraw();deskObserver=new ResizeObserver(redraw);deskObserver.observe(graph);
+    const copy=async t=>{
+      try{await navigator.clipboard.writeText(t);$("dfeedback").textContent="Copied"}
+      catch{const area=document.createElement("textarea");area.value=t;$("dfeedback").replaceChildren(area);area.select()}
+    };
+    $("dlink").onclick=()=>copy(location.href);
+    $("dcopy").onclick=()=>copy([m.title+" · "+latest,...rows.map(r=>r.geo+" — "+dFmt(m,r.last.v)+(r.moe?.[end.l]!=null?" ±"+dFmt(m,r.moe[end.l]):"")+(r.prior?" vs. "+dFmt(m,r.prior.v)+" ("+dPeriod(m,r.prior.l)+")":"")),note,...sources.map(s=>s.join(" ")),location.href].join("\n"));
+    $("dexport").onclick=()=>{
+      const data=[["Measure","Coverage","Period","Value","Units","Margin of error","Earlier period","Earlier value","Change","Change unit","Source","URL","Population source","Notes"]];
+      for(const r of rows)for(const {l,t} of dates){
+        const p=r.points.get(l),q=at(r.s,t-lag);
+        data.push([m.title,r.geo,dPeriod(m,l),p.v,m.unit==="n"?(m.rate?"rate":"number"):m.unit,r.moe?.[l],q&&dPeriod(m,q.l),q?.v,q?diff(m,p.v,q.v):null,m.unit==="%"?"percentage points":m.id==="baddays"?"days":"%",...r.src,r.extra?.[1],note]);
+      }
+      const csv=data.map(row=>row.map(v=>'"'+String(v??"").replaceAll('"','""')+'"').join(",")).join("\r\n");
+      const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff",csv],{type:"text/csv;charset=utf-8"}));a.download=m.id+"-"+end.l+".csv";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+    };
+  }
+  render();
+}
+function deskPlot(el,rows,m,mode){
+  const all=rows.flatMap(r=>r.plot),ts=[...new Set(all.map(p=>p.t))].sort((a,b)=>a-b);
+  if(!all.length){el.innerHTML="<p>No change can be calculated for these dates. Try Levels or All.</p>";return}
+  const w=Math.max(235,el.clientWidth),h=w<500?215:255,left=w<500?56:72,right=w-15;
+  const changeMode=mode==="change",fmt=v=>changeMode?delta(m,v):dFmt(m,v);
+  const axis=v=>(!changeMode&&m.unit==="$"?"$":"")+Intl.NumberFormat("en-US",{notation:"compact",maximumFractionDigits:2}).format(v)+(changeMode?(m.unit==="%"?" pp":m.id==="baddays"?" d":"%"):m.unit==="%"?"%":"");
+  let min=Math.min(...all.map(p=>p.v)),max=Math.max(...all.map(p=>p.v));
+  if(changeMode){min=Math.min(min,0);max=Math.max(max,0)}
+  const rough=(max-min||Math.abs(max)*.1||1)/4,base=10**Math.floor(Math.log10(rough)),step=base*[1,2,2.5,5,10].find(n=>n>=rough/base);
+  min=Math.floor(min/step)*step;max=Math.ceil(max/step)*step;if(min===max)max+=step;
+  const x=t=>ts.length===1?(left+right)/2:left+(t-ts[0])/(ts.at(-1)-ts[0])*(right-left);
+  const y=v=>15+(max-v)/(max-min)*(h-52);
+  let svg="";
+  for(let i=0;i<=Math.round((max-min)/step);i++){
+    const v=min+step*i;
+    svg+=`<path d="M${left} ${y(v)} H${right}" stroke="var(--${Math.abs(v)<1e-8?"mute":"rule"})"/><text x="${left-8}" y="${y(v)+4}" text-anchor="end">${axis(Math.abs(v)<1e-8?0:v)}</text>`;
+  }
+  const ticks=Math.min(ts.length,Math.max(2,Math.floor((right-left)/(m.acs||m.id==="mortgage"?115:90))));
+  for(let i=0;i<ticks;i++){
+    const t=ts[Math.round(i*(ts.length-1)/(ticks-1||1))],l=all.find(p=>p.t===t).l;
+    svg+=`<text x="${x(t)}" y="${h-12}" text-anchor="${ticks===1?"middle":!i?"start":i===ticks-1?"end":"middle"}">${dPeriod(m,l)}</text>`;
+  }
+  rows.forEach((r,i)=>{
+    const s=r.plot,color=dColors[i],gap=m.id==="mortgage" ? .028 : m.freq===3 ? 1.01 : m.freq===2 ? .26 : .09;
+    const line=s.map((p,j)=>(!j||p.t-s[j-1].t>gap?"M":"L")+x(p.t)+" "+y(p.v)).join(" ");
+    svg+=`<path d="${line}" fill="none" stroke="${color}" stroke-width="${i?2:3}" stroke-linejoin="round"/>`;
+    for(const [j,p] of s.entries())if(s.length<16||j===s.length-1||s[j+1].t-p.t>gap||j&&p.t-s[j-1].t>gap)
+      svg+=`<circle cx="${x(p.t)}" cy="${y(p.v)}" r="3.4" fill="${color}" stroke="var(--card)"/>`;
+  });
+  el.innerHTML=`<svg width="100%" style="height:${h}px" height="${h}" tabindex="0" role="img" aria-label="${esc(m.title)}. Use arrow keys for observations.">${svg}<path id="dcursor" stroke="var(--mute)" stroke-dasharray="3 3"/></svg><div hidden id="dtooltip" aria-live="polite"></div>`;
+  const tip=el.querySelector("#dtooltip"),cursor=el.querySelector("#dcursor");
+  let idx=ts.length-1;
+  function show(j){
+    idx=Math.max(0,Math.min(ts.length-1,j));const t=ts[idx],px=x(t);
+    cursor.setAttribute("d","M"+px+" 12 V"+(h-37));
+    tip.innerHTML="<b>"+dPeriod(m,all.find(p=>p.t===t).l)+"</b>"+rows.map((r,i)=>`<div>${dDot(i)}${esc(short(r.geo))} · <b>${r.plot.find(p=>p.t===t)?fmt(r.plot.find(p=>p.t===t).v):"—"}</b></div>`).join("");
+    tip.hidden=false;tip.style.left=Math.max(0,Math.min(w-tip.offsetWidth,px>w/2?px-tip.offsetWidth-9:px+9))+"px";
+  }
+  el.onpointermove=el.onpointerdown=e=>{const px=e.clientX-el.getBoundingClientRect().left;show(ts.reduce((a,t,i)=>Math.abs(x(t)-px)<Math.abs(x(ts[a])-px)?i:a,0))};
+  el.onpointerleave=el.onfocusout=()=>{tip.hidden=true;cursor.removeAttribute("d")};
+  el.onkeydown=e=>{if(["ArrowLeft","ArrowRight"].includes(e.key)){e.preventDefault();show(idx+(e.key==="ArrowLeft"?-1:1))}};
+}
+
 // ---- navigation
 function route(){
-  cache.clear();SP=[];CITES=[];$("stip").hidden=true;
-  const h=decodeURIComponent(location.hash.replace(/^#\/?/,"")),[a,b,c]=h.split("/");
-  const tab=a==="place"?"places":a==="compare"||COMPARE[a]?"compare":a==="annual"||a==="method"?a:"";
-  $("nav").innerHTML=[["","Briefing","#/"],["places","Places",pagehref("San Jose")],["compare","Compare","#/compare/cities"],["annual","Yearly context","#/annual"],["method","Sources and method","#/method"]].map(([k,t,u])=>`<a href="${u}"${k===tab?' aria-current="page"':""}>${t}</a>`).join("")+'<a href="topics.html">Topic pages</a>';
-  if(a==="place")placePage(h.slice(6));else if(a==="compare"&&COMPARE[b])comparePage(b,c);else if(COMPARE[a])comparePage(a);else if(a==="annual")annualPage();else if(a==="method")methodPage();else briefing();
+  document.title="Bay Area Data Desk";cache.clear();SP=[];CITES=[];$("stip").hidden=true;
+  const h=safeHash(location.hash.replace(/^#\/?/,"")),[a,b,c]=h.split("/");
+  deskObserver?.disconnect();
+  const tab=a==="briefing"?"briefing":a==="place"?"places":a==="compare"||COMPARE[a]?"compare":a==="annual"||a==="method"?a:"";
+  $("nav").innerHTML=[["","Dashboard","#/"],["briefing","Briefing","#/briefing"],["places","Places",pagehref("San Jose")],["compare","Compare","#/compare/cities"],["annual","Yearly context","#/annual"],["method","Sources and method","#/method"]].map(([k,t,u])=>`<a href="${u}"${k===tab?' aria-current="page"':""}>${t}</a>`).join("")+'<a href="topics.html">Topic pages</a>';
+  if(a==="place")placePage(h.slice(6));else if(a==="compare"&&Object.hasOwn(COMPARE,b))comparePage(b,c);else if(Object.hasOwn(COMPARE,a))comparePage(a);else if(a==="annual")annualPage();else if(a==="method")methodPage();else if(a==="briefing")briefing();else desk();
   window.scrollTo&&window.scrollTo(0,0)}
 const FILES="jobs ces housing compare rent people demographics pop crime solved traffic calls mec unhoused deaths_recent deaths overdose permits bart airports water wages vc gdp salestax business cityfunds countyfunds tests air data".split(" ");
 (async()=>{
