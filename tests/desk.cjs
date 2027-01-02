@@ -7,9 +7,9 @@ const element=id=>nodes[id]??={value:"",clientWidth:330,style:{},querySelectorAl
 const context={console,URLSearchParams,document:{getElementById:element,querySelectorAll:()=>[]},location:{hash:""},history:{replaceState(a,b,h){context.location.hash=h}},ResizeObserver:class{observe(){}disconnect(){}},data};
 const code=script.slice(0,script.indexOf("(async()=>{\n  await Promise.all(FILES"))+
   'for(const f of FILES)D[f]=data[f];\n'+script.slice(script.indexOf("  D.jobIndex={};"),script.indexOf("  const missing=FILES"))+
-  '({peerCoverage,more,scoreboard,yearly,dMetrics,dCities,dCounties,dModel,chartSVG,chartCaption,desk,read,diff})';
+  '({vacancyPage,marketRows,peerCoverage,more,scoreboard,yearly,dMetrics,dCities,dCounties,dModel,chartSVG,chartCaption,desk,read,diff})';
 for(const f of script.match(/const FILES="([^"]+)"/)[1].split(" "))data[f]=JSON.parse(fs.readFileSync(f+".json","utf8"));
-const {peerCoverage,more,scoreboard,yearly,dMetrics,dCities,dCounties,dModel,chartSVG,chartCaption,desk,read,diff}=vm.runInNewContext(code,context);
+const {vacancyPage,marketRows,peerCoverage,more,scoreboard,yearly,dMetrics,dCities,dCounties,dModel,chartSVG,chartCaption,desk,read,diff}=vm.runInNewContext(code,context);
 let count=0;
 for(const m of dMetrics)for(const names of [dCities,dCounties])for(const mode of ["level","change","index"]){
   const {rows,end,dates,lag}=dModel(m,names,5,mode);
@@ -133,3 +133,29 @@ for(const width of [320,375,390,430]){
   assert.doesNotMatch(graph.innerHTML,/NaN|undefined|Infinity/);
 }
 console.log("Mobile handler checks passed");
+
+for(const type of ["office","industrial","multifamily"]){
+  vacancyPage(type);
+  assert(nodes.page.innerHTML.includes("Manual update"));
+  const rows=marketRows(type);
+  assert.equal(rows.length,3);
+  for(const r of rows){
+    assert(r.url.startsWith("https://mktgdocs.cbre.com/"));
+    assert(nodes.page.innerHTML.includes(r.url));
+    for(const rate of [r.rate,...Object.values(r.areas)]){
+      assert(rate>=0&&rate<=100);
+      assert(nodes.page.innerHTML.includes(">"+rate.toFixed(1)+"%</strong>"));
+    }
+    const m=byId("vac"+type),record=read(m,r.city);
+    assert.equal(record.geo,r.name);
+    assert.equal(record.s[0].v,r.rate);
+    assert.equal(record.s[0].l,data.vacancy.period);
+    assert(!read(m,"Santa Clara County"));
+  }
+  context.location.hash="#/desk?metric=vac"+type;
+  desk();
+  assert(nodes.dpanel.className.includes("snapshot"));
+  assert(nodes.dpanel.innerHTML.includes("#/vacancy/"+type));
+  assert(context.location.hash.includes("chart=rank"));
+}
+console.log("Vacancy views passed");
