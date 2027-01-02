@@ -7,9 +7,9 @@ const element=id=>nodes[id]??={value:"",clientWidth:330,style:{},querySelectorAl
 const context={console,URLSearchParams,document:{getElementById:element,querySelectorAll:()=>[]},location:{hash:""},history:{replaceState(a,b,h){context.location.hash=h}},ResizeObserver:class{observe(){}disconnect(){}},data};
 const code=script.slice(0,script.indexOf("(async()=>{\n  await Promise.all(FILES"))+
   'for(const f of FILES)D[f]=data[f];\n'+script.slice(script.indexOf("  D.jobIndex={};"),script.indexOf("  const missing=FILES"))+
-  '({dMetrics,dCities,dCounties,dModel,chartSVG,chartCaption,desk,read,diff})';
+  '({peerCoverage,more,scoreboard,yearly,dMetrics,dCities,dCounties,dModel,chartSVG,chartCaption,desk,read,diff})';
 for(const f of script.match(/const FILES="([^"]+)"/)[1].split(" "))data[f]=JSON.parse(fs.readFileSync(f+".json","utf8"));
-const {dMetrics,dCities,dCounties,dModel,chartSVG,chartCaption,desk,read,diff}=vm.runInNewContext(code,context);
+const {peerCoverage,more,scoreboard,yearly,dMetrics,dCities,dCounties,dModel,chartSVG,chartCaption,desk,read,diff}=vm.runInNewContext(code,context);
 let count=0;
 for(const m of dMetrics)for(const names of [dCities,dCounties])for(const mode of ["level","change","index"]){
   const {rows,end,dates,lag}=dModel(m,names,5,mode);
@@ -62,3 +62,32 @@ assert.equal(prior.rows[1].plot.at(-1).v,4);
 const ranked=chartSVG(fixture,prior.rows,"change","rank",prior.end,"",[],"");
 assert(ranked.indexOf(">B</text>")>=0&&ranked.indexOf(">B</text>")<ranked.indexOf(">A</text>"));
 assert.equal(dModel(fixture,names,0,"level","1999").end.l,"2022");
+
+assert.equal(dCounties.length,9);
+assert.equal(new Set(dCounties).size,9);
+for(const group of [dCities,dCounties]){
+  const {shared}=peerCoverage(group);
+  assert(shared.size>=(group===dCities?100:88));
+  const local=dMetrics.filter(m=>shared.has(m.id)&&group.every(n=>read(m,n).geo===n));
+  console.log(group.length+" places:",shared.size,"common measures,",local.length,"with exact geography");
+  for(const id of ["pit","cocM5","qjobs1","pay9","deaths12","crashes","hclear","jobs","injuries"])assert(shared.has(id),id);
+  for(const id of ["meall","fent","unhoused","calls"])assert(!shared.has(id));
+  assert(!scoreboard(group,1).includes("NaN"));
+  assert(!yearly(group,1).includes("NaN"));
+  for(const n of group){
+    more(n);
+    assert(nodes.more.innerHTML.includes("Industry jobs and weekly pay"));
+    if(group===dCities)assert(nodes.more.innerHTML.includes("Housing permits against state targets"));
+    context.location.hash="#/desk?place="+encodeURIComponent(n)+"&shared=1&chart=rank";
+    desk();
+    assert.equal(nodes.total.textContent,shared.size+" shown");
+    assert.equal(new URLSearchParams(context.location.hash.split("?")[1]).getAll("with").length,group.length-1);
+  }
+}
+const byId=id=>dMetrics.find(m=>m.id===id);
+assert.equal(read(byId("cspend"),"San Francisco County").geo,"San Francisco City and County");
+assert.equal(read(byId("deaths12"),"San Francisco").geo,"San Francisco County");
+assert.equal(read(byId("pit"),"Oakland").geo,"CA-502 Oakland, Berkeley/Alameda County CoC");
+assert(!read(byId("pit"),"Oakland").s.some(p=>p.l==="2021"));
+assert(peerCoverage(dCities).shared.has("fbiROB"));
+assert(!read(byId("calls"),"Oakland"));
