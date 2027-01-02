@@ -7,7 +7,10 @@
     "silicon-valley-industrial": "https://mktgdocs.cbre.com/2299/2bc9c84d-f07c-499a-9bda-1687f5e2da48-1343746364/Silicon_Valley_Industrial_Figu.pdf",
     "oakland-industrial": "https://mktgdocs.cbre.com/2299/b7c0acf4-e049-427e-b1e2-f21bbf4d7e5f-1368817000/Oakland_Industrial_2026_Q3_Fig.pdf",
     "san-francisco-industrial": "https://mktgdocs.cbre.com/2299/a4d15ab0-8540-4325-a1ca-5a672aec23e9-1156230484/San_Francisco_Industrial_Figur.pdf",
-    "bay-area-multifamily": "https://mktgdocs.cbre.com/2299/a9dc649e-6d9c-4d68-9da7-495b1244a7d3-458752195/San_Francisco_Bay_Area_Multifa.pdf"
+    "bay-area-multifamily": "https://mktgdocs.cbre.com/2299/a9dc649e-6d9c-4d68-9da7-495b1244a7d3-458752195/San_Francisco_Bay_Area_Multifa.pdf",
+    "silicon-valley-retail": "https://content.cushmanwakefield.com/api/public/content/5839460b03004c51a67238ae6b987edd?v=8c78bac4",
+    "oakland-retail": "https://content.cushmanwakefield.com/api/public/content/28f814b64ddf4ca190f0e34d1e2c85af?v=afbbd40e",
+    "san-francisco-retail": "https://content.cushmanwakefield.com/api/public/content/d7515719e97d47ba8884e60f067b871e?v=3b130561"
   },
   "markets": {
     "multifamily": [
@@ -121,6 +124,50 @@
           "Mission / Potrero": 4.5,
           "Showplace Square": 12.3,
           "South of Market": 11.2
+        }
+      ]
+    ],
+    "retail": [
+      [
+        "Silicon Valley",
+        4.8,
+        -10,
+        {
+          "Downtown / South San Jose, Campbell and Los Gatos": 3.6,
+          "Sunnyvale / Cupertino": 3.6,
+          "Santa Clara": 3.2,
+          "Palo Alto / Mountain View / Los Altos": 7.7,
+          "Milpitas / North San Jose": 7.1,
+          "Morgan Hill / Gilroy": 7.4
+        }
+      ],
+      [
+        "East Bay",
+        7.3,
+        -20,
+        {
+          "Alameda County": 6.4,
+          "Contra Costa County": 8.3,
+          "Oakland": 12.4,
+          "Highway 4": 9.3,
+          "680 Corridor": 5.7,
+          "North 80 Corridor": 13.3,
+          "South 80 Corridor": 4.4,
+          "880 Corridor": 5.4,
+          "580 Corridor": 7.1
+        }
+      ],
+      [
+        "San Francisco / North Bay",
+        5.7,
+        -60,
+        {
+          "Marin County": 4.0,
+          "Napa County": 2.6,
+          "Sonoma County": 5.2,
+          "Solano County": 8.6,
+          "San Francisco County": 12.1,
+          "San Mateo County": 4.3
         }
       ]
     ]

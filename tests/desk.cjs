@@ -134,13 +134,13 @@ for(const width of [320,375,390,430]){
 }
 console.log("Mobile handler checks passed");
 
-for(const type of ["office","industrial","multifamily"]){
+for(const type of ["office","industrial","multifamily","retail"]){
   vacancyPage(type);
   assert(nodes.page.innerHTML.includes("Manual update"));
   const rows=marketRows(type);
   assert.equal(rows.length,3);
   for(const r of rows){
-    assert(r.url.startsWith("https://mktgdocs.cbre.com/"));
+    assert(r.url.startsWith(type==="retail"?"https://content.cushmanwakefield.com/":"https://mktgdocs.cbre.com/"));
     assert(nodes.page.innerHTML.includes(r.url));
     for(const rate of [r.rate,...Object.values(r.areas)]){
       assert(rate>=0&&rate<=100);
@@ -150,7 +150,7 @@ for(const type of ["office","industrial","multifamily"]){
     assert.equal(record.geo,r.name);
     assert.equal(record.s[0].v,r.rate);
     assert.equal(record.s[0].l,data.vacancy.period);
-    assert(!read(m,"Santa Clara County"));
+    if(type!=="retail")assert(!read(m,"Santa Clara County"));
   }
   context.location.hash="#/desk?metric=vac"+type;
   desk();
@@ -159,3 +159,14 @@ for(const type of ["office","industrial","multifamily"]){
   assert(context.location.hash.includes("chart=rank"));
 }
 console.log("Vacancy views passed");
+
+const retail=byId("vacretail");
+const counties=dModel(retail,dCounties,0,"level");
+assert.equal(counties.rows.length,9);
+assert.equal(counties.rows.filter(r=>r.geo===r.name).length,8);
+assert.equal(read(retail,"Santa Clara County").geo,"Silicon Valley");
+assert.equal(read(retail,"Oakland").s[0].v,7.3);
+assert.equal(read(retail,"Alameda County").s[0].v,6.4);
+assert.equal(read(retail,"San Francisco County").s[0].v,12.1);
+assert.equal(marketRows("retail")[1].areas.Oakland,12.4);
+assert(!read(retail,"Los Angeles County"));
