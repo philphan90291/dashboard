@@ -7,9 +7,9 @@ const element=id=>nodes[id]??={value:"",clientWidth:330,style:{},querySelectorAl
 const context={console,URLSearchParams,document:{getElementById:element,querySelectorAll:()=>[]},location:{hash:""},history:{replaceState(a,b,h){context.location.hash=h}},ResizeObserver:class{observe(){}disconnect(){}},data};
 const code=script.slice(0,script.indexOf("(async()=>{\n  await Promise.all(FILES"))+
   'for(const f of FILES)D[f]=data[f];\n'+script.slice(script.indexOf("  D.jobIndex={};"),script.indexOf("  const missing=FILES"))+
-  '({vacancyPage,marketRows,peerCoverage,more,scoreboard,yearly,dMetrics,dCities,dCounties,dModel,chartSVG,chartCaption,desk,read,diff})';
+  '({D,chipPage,chipMetrics,chipPairs,chipCSV,chipRest,SJM,CA,route,vacancyPage,marketRows,peerCoverage,more,scoreboard,yearly,dMetrics,dCities,dCounties,dModel,chartSVG,chartCaption,desk,read,diff})';
 for(const f of script.match(/const FILES="([^"]+)"/)[1].split(" "))data[f]=JSON.parse(fs.readFileSync(f+".json","utf8"));
-const {vacancyPage,marketRows,peerCoverage,more,scoreboard,yearly,dMetrics,dCities,dCounties,dModel,chartSVG,chartCaption,desk,read,diff}=vm.runInNewContext(code,context);
+const {D,chipPage,chipMetrics,chipPairs,chipCSV,chipRest,SJM,CA,route,vacancyPage,marketRows,peerCoverage,more,scoreboard,yearly,dMetrics,dCities,dCounties,dModel,chartSVG,chartCaption,desk,read,diff}=vm.runInNewContext(code,context);
 let count=0;
 for(const m of dMetrics)for(const names of [dCities,dCounties])for(const mode of ["level","change","index"]){
   const {rows,end,dates,lag}=dModel(m,names,5,mode);
@@ -170,3 +170,44 @@ assert.equal(read(retail,"Alameda County").s[0].v,6.4);
 assert.equal(read(retail,"San Francisco County").s[0].v,12.1);
 assert.equal(marketRows("retail")[1].areas.Oakland,12.4);
 assert(!read(retail,"Los Angeles County"));
+
+context.window={};
+const sample=chipPairs([{l:"2025-01",v:35},{l:"2025-02",v:9},{l:"2025-03",v:0}],[{l:"2025-01",v:50},{l:"2025-03",v:0}]);
+assert.equal(sample.length,1);
+assert.equal(sample[0].rest,15);
+assert.equal(sample[0].share,70);
+for(const m of chipMetrics){
+  assert.equal(read(m,"San Jose").geo,SJM);
+  assert.equal(read(m,"Santa Clara County").geo,SJM);
+  assert.equal(read(m,"Oakland"),null);
+  assert.equal(read(m,"San Francisco"),null);
+  const {rows,dates}=dModel(m,[SJM,CA,chipRest],0,"level");
+  assert.equal(rows.length,3);
+  for(const p of dates){
+    const [local,total,rest]=rows.map(r=>r.points.get(p.l).v);
+    assert.equal(local+rest,total);
+    assert(total>0&&rest>=0);
+  }
+  const csv=chipCSV(m,rows,dates);
+  assert.equal(csv.split("\r\n").length,dates.length+1);
+  for(const view of ["level","change","index","share"]){
+    context.location.hash="#/semiconductors?industry="+m.id+"&view="+view+"&years=3&through="+dates.at(-2).l;
+    route();
+    assert(nodes.page.innerHTML.includes(m.title));
+    assert(nodes.nav.innerHTML.includes('href="#/semiconductors" aria-current="page"'));
+    assert(!nodes.chipSVG.disabled);
+    assert.match(nodes.dplot.innerHTML,/<svg/);
+    assert.doesNotMatch(nodes.dplot.innerHTML,/NaN|undefined|Infinity/);
+    nodes.chipDate.onchange({target:{value:dates[0].l}});
+    route();
+    assert.equal(nodes.chipSVG.disabled,view==="change");
+  }
+}
+const original=D.ces;
+D.ces=null;
+context.location.hash="#/semiconductors";
+route();
+assert(nodes.page.innerHTML.includes("No matching metro"));
+D.ces=original;
+route();
+console.log("Semiconductor checks passed");
