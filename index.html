@@ -196,6 +196,16 @@ body:has(#measureSheet[open]){overflow:hidden}
   .card,.two>*{min-width:0;max-width:100%}
   .card .scroll{max-width:100%}
 }
+.vac h1{font-family:Georgia,serif;margin:6px 0 12px}
+.vac nav a,.vac .card a{display:inline-flex;align-items:center;min-height:44px;color:var(--accent)}
+.vac nav a{padding:6px 10px;border-radius:6px;font-weight:600;font-size:14px;text-decoration:none}
+.vac nav a[aria-current]{background:var(--accent);color:var(--card)}
+.vac .card h2{margin:0}.vac .card{padding:clamp(12px,2vw,26px)}
+.vrow{margin:16px 0}.vrow span{flex:1;min-width:0}
+.vtrack{background:var(--bg);height:10px;border-radius:3px;margin:5px 0}
+.vtrack div{background:var(--accent);height:100%;border-radius:3px}
+.vgroup{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,285px),1fr));gap:12px}
+.snapshot .dcontrols,.snapshot .ddates,.snapshot .dchartbuttons,.snapshot .dlegend,.snapshot .dresults,.snapshot #dplot+.dline,.snapshot #rawview{display:none}
 </style>
 <header><div class="in"><strong>Bay Area Data Desk</strong><nav id="nav"></nav></div></header>
 <main><div id="status" role="status">Loading figures…</div><div id="page"></div></main>
@@ -644,7 +654,7 @@ function briefing(){
   <li><b>Rents and incomes</b> are five-year Census averages through ${latestOf("rent","San Jose")}, so they can't show this year's change.</li>
   ${[["Wages","wage","Santa Clara County"],["Airport traffic","air","San Jose"],["Overdose deaths","overdose","Santa Clara County"]].filter(([,id,n])=>{const r=read(BYID[id],n);return r&&!isNews(BYID[id],r)}).map(([t,id,n])=>`<li><b>${t}</b> run${t==="Airport traffic"?"s":""} only through ${latestOf(id,n)}, so nothing there counts as news yet.</li>`).join("")}
   ${read(BYID.permits12,"San Jose")?"":"<li><b>Monthly home permits for individual cities</b> are not loading. County figures are shown.</li>"}
-  <li>Office vacancy, commercial rents and layoff notices have no automatic source feeding this page.</li></ul></div>`;
+  <li><a href="#/vacancy/office">Vacancy rates</a> are updated manually. Commercial rents and layoff notices have no automatic source feeding this page.</li></ul></div>`;
   const drawBoard=()=>{$("board").innerHTML=scoreboard([...(board==="cities"?CITIES:COUNTIES),...BENCH],1);
     $("board").querySelectorAll("[data-row]").forEach(a=>a.onclick=()=>{location.hash=`#/compare/${board}/${a.dataset.row}`})};
   drawBoard();page.querySelectorAll("[data-b]").forEach(b=>b.onclick=()=>{board=b.dataset.b;page.querySelectorAll("[data-b]").forEach(x=>x.setAttribute("aria-pressed",x===b));drawBoard()});
@@ -772,6 +782,13 @@ function cityPermits(){const d=D.permits;if(!d||!d.labels.length)return"";
 const barList=(rows,f)=>{const max=Math.max(...rows.map(r=>Math.abs(r[1])))||1;return'<div class="bars">'+rows.map(r=>`<span>${esc(r[0])}</span><span><i style="width:${(100*Math.abs(r[1])/max).toFixed(1)}%;background:var(${r[1]<0?"--down":"--c0"})"></i></span><span>${f(r[1])}</span>`).join("")+"</div>"};
 function more(n){
   const out=[],county=countyOf(n),box=(t,inner,note)=>`<div class="card"><h3>${esc(t)}</h3>${inner}<small>${note}</small></div>`;
+  if(vacancyCities.includes(n)&&D.vacancy){
+    const links=Object.entries(propertyTypes).map(([type,title])=>{
+      const r=marketRows(type).find(x=>x.city===n);
+      return '<p><a href="#/vacancy/'+type+'">'+title+' · '+esc(r.name)+'</a> <b>'+r.rate.toFixed(1)+'%</b></p>';
+    }).join("");
+    out.push(box("Market vacancy",links,esc(D.vacancy.period)+" · CBRE. Report areas can extend beyond city limits."));
+  }
   const plan=kind(n)==="city"&&D.rhna?.places[n];
   if(plan?.levels?.length===4&&plan.levels.every(pair=>pair.every(Number.isFinite))){
     const rows=[plan.levels.reduce(([u,t],[v,w])=>[u+v,t+w],[0,0]),...plan.levels];
@@ -838,6 +855,56 @@ let deskObserver;
 function safeHash(s){try{return decodeURIComponent(s)}catch{return ""}}
 const dCities=KEY_CITIES,dCounties=KEY_COUNTIES;
 const dMetrics=[...M];
+// Snapshot rows are [market, vacancy percent, quarterly change in basis
+// points, selected submarkets]. City order maps selectors to report markets.
+const propertyTypes={multifamily:"Multifamily",office:"Office",industrial:"Industrial"};
+const vacancyCities=["San Jose","Oakland","San Francisco"];
+function marketRows(type){
+  const data=D.vacancy;
+  return (data?.markets[type]||[]).map(([name,rate,bps,areas],i)=>{
+    const key=type==="multifamily"?"bay-area-multifamily":["silicon-valley","oakland","san-francisco"][i]+"-"+type;
+    return {name,rate,bps,areas,city:vacancyCities[i],url:data.sources[key]};
+  });
+}
+function vacancyPage(which){
+  const type=Object.hasOwn(propertyTypes,which)?which:"office",rows=marketRows(type);
+  if(!rows.length){$("page").innerHTML="<h1>Vacancy reports unavailable</h1>";return}
+  const f=D.vacancy,title=propertyTypes[type]+" vacancy";
+  document.title=title+" · "+f.period+" | Bay Area Data Desk";
+  const sorted=rows.slice().sort((a,b)=>b.rate-a.rate);
+  const max=Math.max(...rows.flatMap(r=>[r.rate,...Object.values(r.areas)]));
+  const scale=Math.max(5,Math.ceil(max/5)*5);
+  const bar=(name,rate,change="")=>'<div class="vrow"><div class="dline dspread"><span>'+esc(name)+'</span><strong>'+rate.toFixed(1)+'%</strong></div>'+
+    '<div class="vtrack"><div style="width:'+rate*100/scale+'%"></div></div>'+change+'</div>';
+  const deltaText=bps=>bps===0?"Unchanged from last quarter":(bps>0?"Up ":"Down ")+(Math.abs(bps)/100).toFixed(2)+" percentage points from last quarter";
+  const tabs=Object.entries(propertyTypes).map(([k,t])=>'<a href="#/vacancy/'+k+'" '+(k===type?'aria-current="page"':'')+'>'+t+'</a>').join("");
+  $("page").innerHTML='<div class="desk vac"><div class="dcap">CBRE Research · '+esc(f.period)+' · Manual update</div><h1>'+title+'</h1>'+
+    '<nav class="dline">'+tabs+'</nav><p>'+(type==="multifamily"?"Share of apartment units vacant in the tracked inventory.":"Share of tracked floor area vacant. Space marketed for future occupancy can still be occupied.")+' Market boundaries vary by property type and can cross city and county lines.</p>'+
+    '<section class="card"><h2>Market comparison</h2><small>All bars on this page run from 0% to '+scale+'%.</small>'+
+    sorted.map(r=>bar(r.name,r.rate,'<small>'+deltaText(r.bps)+'</small>')).join("")+
+    '<div class="dline"><button id="vcsv">Download CSV</button><a href="#/desk?metric=vac'+type+'&amp;chart=rank">Open chart tools ↗</a></div></section>'+
+    '<h2>Selected submarkets</h2><p>Each group comes from the report linked below it. CBD means central business district. A submarket with a city name can cover only part of that city.</p>'+
+    '<div class="vgroup">'+rows.map(r=>'<section class="card"><h3>'+esc(r.name)+'</h3>'+
+      Object.entries(r.areas).sort((a,b)=>b[1]-a[1]).map(([n,v])=>bar(n,v)).join("")+
+      srcLink({src:["CBRE report (PDF) ↗",r.url]})+'</section>').join("")+'</div></div>';
+  $("vcsv").onclick=()=>{
+    const lines=[["Quarter","Property","Market","Submarket","Vacancy (%)","Quarterly change (basis points)","Source"]];
+    for(const r of rows){
+      lines.push([f.period,type,r.name,"",r.rate,r.bps,r.url]);
+      for(const [name,v] of Object.entries(r.areas))lines.push([f.period,type,r.name,name,v,"",r.url]);
+    }
+    const a=document.createElement("a");
+    a.href=URL.createObjectURL(new Blob([lines.map(row=>row.map(x=>'"'+String(x).replaceAll('"','""')+'"').join(",")).join("\r\n")],{type:"text/csv;charset=utf-8"}));
+    a.download="vacancy-"+type+"-"+f.period.replace(" ","-")+".csv";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+  };
+}
+for(const [type,name] of Object.entries(propertyTypes)){
+  dMetrics.push({id:"vac"+type,title:name+" vacancy",topic:"Real estate",unit:"%",freq:2,snapshot:true,
+    note:"CBRE quarterly snapshot. Figures cover report markets associated with the selected cities. Market boundaries vary by property type. Updated manually.",
+    get(n){const r=marketRows(type).find(x=>x.city===n);
+      return r?got(zip([D.vacancy.period],[r.rate]),r.name,{src:["CBRE · "+r.name+" · "+name,r.url]}):null}});
+}
+
 for(const [id,title] of [["force","Civilian labor force"],["unemployed","Unemployed residents"]]){
   dMetrics.push({id,title,topic:"Jobs",unit:"n",freq:1,note:"Based on where people live. Not seasonally adjusted.",
     get(n){return got(n===REGION?sumRegion(c=>jobsSeries(c,id)):jobsSeries(n,id),n,{src:SRC.edd})}});
@@ -990,7 +1057,7 @@ function desk(){
     const scroll=$("mlist").scrollTop;
     const term=$("dsearch").value.trim().toLowerCase(),groups=new Map();
     for(const m of dMetrics){
-      const tags={vcd:"venture capital vc funding",vcn:"venture capital vc",air:"travel flights airport",bart:"travel transit ridership",hpi:"house prices",fent:"drugs",homicides:"murder",permitsy:"construction permits",pop:"demographics",wage:"pay salary",gdp:"gdp"}[m.id]||"";
+      const tags=m.snapshot?"vacancy rates vacant real estate "+(m.id==="vacmultifamily"?"apartments rental housing":""):{vcd:"venture capital vc funding",vcn:"venture capital vc",air:"travel flights airport",bart:"travel transit ridership",hpi:"house prices",fent:"drugs",homicides:"murder",permitsy:"construction permits",pop:"demographics",wage:"pay salary",gdp:"gdp"}[m.id]||"";
       if(![m.topic,m.title,tags,m.id,m.id.startsWith("permits")?"housing permits":"",m.rate?"rate":""].join(" ").toLowerCase().includes(term))continue;
       const r=read(m,focus);
       if(!r&&!term)continue;
@@ -1009,6 +1076,7 @@ function desk(){
   }
   function render(){
     const m=metric;
+    if(m.snapshot){chart="rank";mode="level";through=""}
     document.title=focus+" · "+m.title+" | Bay Area Data Desk";
     const {rows,missing,dates,end,lag,common}=dModel(m,names,years,mode,through);
     const resetDate=through&&through!==end?.l;
@@ -1033,15 +1101,17 @@ function desk(){
     const sources=[...new Map(rows.flatMap(r=>[r.src,r.extra]).filter(Boolean).map(src=>[src[1],src])).values()];
     const latest=end?dPeriod(m,end.l):"";
     const note=[m.note,m.id==="vcd"||m.id==="vcn"?"The calculation assumes zero filings for a place absent from a quarter.":null,m.acs?"Each point covers five years. Adjacent windows overlap. Changes use separate five-year periods.":null,m.acs&&m.unit==="$"?"Dollar amounts use each survey’s own price year. Changes include inflation.":null,m.id==="employed"?"Counts employed people by residence, including those who commute elsewhere.":null,m.id==="rent"?"Gross rent paid by existing tenants, including utilities. This is a survey estimate, separate from current asking rents.":null,m.id==="permitsy"?"Units authorized for construction. Completion dates may differ.":null,m.id==="violent"||m.id==="property"?"FBI series. State DOJ counts are available separately.":null].filter(Boolean).join(" ");
+    $("dpanel").className="dpanel"+(m.snapshot?" snapshot":"");
     $("dpanel").innerHTML=`<div class="dline dspread"><span class="dcap">${esc(m.topic)} · ${m.acs?"5-year estimates":end?.l.length===7&&end.l.includes("-")?"Monthly":end?.l.includes("Q")?"Quarterly":m.freq===0?"Weekly":"Annual"}</span><button class="dmobile" id="jump">Measures</button></div>
       <h1>${esc(m.title)}</h1>
+      ${m.snapshot?'<p><a href="#/vacancy/'+m.id.slice(3)+'">Submarkets and quarterly changes ↗</a></p>':""}
       ${coveragePanel(focus)}
       <button id="placesToggle" aria-controls="dplaces" aria-expanded="${placesOpen}">${names.length===1?"Add comparison places":"Edit comparison · "+names.length+" places"}</button>
       <div class="dline dplaces" id="dplaces"><b>${esc(focus)}</b>${choices.map(n=>`<button class="dplace" data-n="${esc(n)}" aria-pressed="${names.includes(n)}">${names.includes(n)?"✓ ":"+ "}${esc(n)}</button>`).join("")}
       <select id="dadd" aria-label="Add a comparison place" style="width:9rem"><option value="">Add place…</option>${options(valid.filter(n=>!names.includes(n)))}</select><button id="solo">Solo</button></div>
       <p id="dmsg" role="status">${resetDate?"Selected date unavailable. Reset to latest shared period. ":""}${missing.length?"No series for "+esc(missing.join(", "))+". ":""}${rows.filter(r=>r.aliases.some(n=>n!==r.geo)).map(r=>esc(r.aliases.join(", ")+" → "+r.geo+".")).join(" ")}</p>
       ${end?`<div class="dline dspread dcontrols"><div class="dline">${buttons("view",[["level","Levels"],["change",lag+"-year change"],["index","Index · 100"]],mode)}</div><div class="dline">${buttons("years",[[3,"3Y"],[5,"5Y"],[10,"10Y"],[0,"All"]],years)}</div></div>
-      <div class="dline" style="margin-top:10px"><label for="dthrough">Through</label>
+      <div class="dline ddates" style="margin-top:10px"><label for="dthrough">Through</label>
       <select id="dthrough"><option value="">Latest shared · ${dPeriod(m,common.at(-1).l)}</option>${common.slice().reverse().map(p=>`<option value="${esc(p.l)}" ${p.l===through?"selected":""}>${dPeriod(m,p.l)}</option>`).join("")}</select></div>
       <div class="dline dlegend ${chart==="trend"?"":"labeled"}" style="font-size:13px;margin:10px 0">${rows.map((r,i)=>`<span title="${esc(r.geo)}">${dDot(i)}${esc(short(r.geo))}</span>`).join("")}</div>
       <div class="dline dchartbuttons">${buttons("chart",[["trend","Trend"],["panels","Side by side"],["rank","Ranked bars"]],chart)}</div>
@@ -1256,11 +1326,11 @@ function route(){
   document.title="Bay Area Data Desk";cache.clear();SP=[];CITES=[];$("stip").hidden=true;
   const h=safeHash(location.hash.replace(/^#\/?/,"")),[a,b,c]=h.split("/");
   deskObserver?.disconnect();
-  const tab=a==="briefing"?"briefing":a==="place"?"places":a==="compare"||COMPARE[a]?"compare":a==="annual"||a==="method"?a:"";
-  $("nav").innerHTML=[["","Dashboard","#/"],["briefing","Briefing","#/briefing"],["places","Places",pagehref("San Jose")],["compare","Compare","#/compare/cities"],["annual","Yearly context","#/annual"],["method","Sources and method","#/method"]].map(([k,t,u])=>`<a href="${u}"${k===tab?' aria-current="page"':""}>${t}</a>`).join("")+'<a href="topics.html">Topic pages</a>';
-  if(a==="place")placePage(h.slice(6));else if(a==="compare"&&Object.hasOwn(COMPARE,b))comparePage(b,c);else if(Object.hasOwn(COMPARE,a))comparePage(a);else if(a==="annual")annualPage();else if(a==="method")methodPage();else if(a==="briefing")briefing();else desk();
+  const tab=a==="vacancy"?"vacancy":a==="briefing"?"briefing":a==="place"?"places":a==="compare"||COMPARE[a]?"compare":a==="annual"||a==="method"?a:"";
+  $("nav").innerHTML=[["","Dashboard","#/"],["vacancy","Vacancy","#/vacancy/office"],["briefing","Briefing","#/briefing"],["places","Places",pagehref("San Jose")],["compare","Compare","#/compare/cities"],["annual","Yearly context","#/annual"],["method","Sources and method","#/method"]].map(([k,t,u])=>`<a href="${u}"${k===tab?' aria-current="page"':""}>${t}</a>`).join("")+'<a href="topics.html">Topic pages</a>';
+  if(a==="vacancy")vacancyPage(b);else if(a==="place")placePage(h.slice(6));else if(a==="compare"&&Object.hasOwn(COMPARE,b))comparePage(b,c);else if(Object.hasOwn(COMPARE,a))comparePage(a);else if(a==="annual")annualPage();else if(a==="method")methodPage();else if(a==="briefing")briefing();else desk();
   window.scrollTo&&window.scrollTo(0,0)}
-const FILES="jobs ces housing homeless rhna compare rent people demographics pop crime solved traffic calls mec unhoused deaths_recent deaths overdose permits bart airports water wages vc gdp salestax business cityfunds countyfunds tests air data".split(" ");
+const FILES="jobs ces housing vacancy homeless rhna compare rent people demographics pop crime solved traffic calls mec unhoused deaths_recent deaths overdose permits bart airports water wages vc gdp salestax business cityfunds countyfunds tests air data".split(" ");
 (async()=>{
   await Promise.all(FILES.map(async f=>{try{const r=await fetch(f+".json",{cache:"no-cache"});if(r.ok)D[f]=await r.json()}catch(e){}}));
   D.jobIndex={};
