@@ -1,13 +1,7 @@
 {
  "months_read": 0,
  "problems": [
-  "we2201c.txt: RuntimeError('No California places in we2201c.txt')",
-  "we2202c.txt: RuntimeError('No California places in we2202c.txt')",
-  "we2203c.txt: RuntimeError('No California places in we2203c.txt')",
-  "we2204c.txt: RuntimeError('No California places in we2204c.txt')",
-  "we2205c.txt: RuntimeError('No California places in we2205c.txt')",
-  "we2206c.txt: RuntimeError('No California places in we2206c.txt')",
-  "we2207c.txt: RuntimeError('No California places in we2207c.txt')",
-  "we2208c.txt: RuntimeError('No California places in we2208c.txt')"
+  "we2201c.txt: RuntimeError(\"No California places in we2201c.txt. File begins: 'Survey,State,6-Digit,County,Census Place,FIPS Place,FIPS MCD,Pop,CSA,CBSA,Footnote,Central,Zip,Region,Division,Source,Place,,1-unit,,,2-units,,,3-4 units,,,5+ units\\\\nDate,Code,ID,Code,Code,Code,Code,  ,Code,Code,Code,City,Code,Code,Code,Code,Name,Bldgs,Units,Value,Bldgs,Units,Value,Bldgs,Units,Value,Bldgs,Units,Value\\\\n \\\\n202201,02,009000,013,0070,01090 ,00000 ,1027 ,999,99999, , ,99503      ,4,9,5,Akutan,0,0,0,0,0,0,0,0,0,0,0,0\\\\n202201,02,049000,105,0160,03440 ,00000 ,459 ,999,99999,2, ,998200189  ,'\")",
+  "we2202c.txt: RuntimeError(\"No California places in we2202c.txt. File begins: 'Survey,State,6-Digit,County,Census Place,FIPS Place,FIPS MCD,Pop,CSA,CBSA,Footnote,Central,Zip,Region,Division,Source,Place,,1-unit,,,2-units,,,3-4 units,,,5+ units\\\\nDate,Code,ID,Code,Code,Code,Code,  ,Code,Code,Code,City,Code,Code,Code,Code,Name,Bldgs,Units,Value,Bldgs,Units,Value,Bldgs,Units,Value,Bldgs,Units,Value\\\\n \\\\n202202,02,009000,013,0070,01090 ,00000 ,1027 ,999,99999, , ,99503      ,4,9,5,Akutan,0,0,0,0,0,0,0,0,0,0,0,0\\\\n202202,02,049000,105,0160,03440 ,00000 ,459 ,999,99999,2, ,998200189  ,'\")"
  ]
 }
