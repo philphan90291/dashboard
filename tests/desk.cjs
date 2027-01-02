@@ -1,0 +1,64 @@
+// Run with node tests/desk.cjs from the repository root. No network or packages required.
+const fs=require("node:fs"),vm=require("node:vm"),assert=require("node:assert/strict");
+const script=fs.readFileSync("index.html","utf8").split("<script>")[1].split("</script>")[0];
+new vm.Script(script);
+const data={},nodes={};
+const element=id=>nodes[id]??={value:"",clientWidth:330,style:{},querySelectorAll:()=>[],querySelector:()=>element("child"),addEventListener(){}};
+const context={console,URLSearchParams,document:{getElementById:element,querySelectorAll:()=>[]},location:{hash:""},history:{replaceState(a,b,h){context.location.hash=h}},ResizeObserver:class{observe(){}disconnect(){}},data};
+const code=script.slice(0,script.indexOf("(async()=>{\n  await Promise.all(FILES"))+
+  'for(const f of FILES)D[f]=data[f];\n'+script.slice(script.indexOf("  D.jobIndex={};"),script.indexOf("  const missing=FILES"))+
+  '({dMetrics,dCities,dCounties,dModel,chartSVG,chartCaption,desk,read,diff})';
+for(const f of script.match(/const FILES="([^"]+)"/)[1].split(" "))data[f]=JSON.parse(fs.readFileSync(f+".json","utf8"));
+const {dMetrics,dCities,dCounties,dModel,chartSVG,chartCaption,desk,read,diff}=vm.runInNewContext(code,context);
+let count=0;
+for(const m of dMetrics)for(const names of [dCities,dCounties])for(const mode of ["level","change","index"]){
+  const {rows,end,dates,lag}=dModel(m,names,5,mode);
+  if(!end)continue;
+  assert.equal(new Set(rows.map(r=>r.geo)).size,rows.length);
+  for(const r of rows){
+    assert.equal(r.last.l,end.l);
+    if(mode==="index"){
+      if(r.points.get(dates[0].l).v>0)assert(Math.abs(r.plot[0].v-100)<1e-8);
+      else assert.equal(r.plot.length,0);
+    }
+    for(const p of r.plot)assert(Number.isFinite(p.v)&&rows.every(a=>a.points.has(p.l)));
+  }
+  for(const chart of ["trend","panels","rank"]){
+    if(!rows.some(r=>chart==="rank"?r.plot.at(-1)?.l===end.l:r.plot.length))continue;
+    const svg=chartSVG(m,rows,mode,chart,end,chartCaption(m,rows,dates,mode,chart,lag),rows.map(r=>r.src),m.note||"");
+    assert.doesNotMatch(svg,/undefined|NaN|Infinity|var\(--/);
+    assert.match(svg,/<svg .*<\/svg>$/s);
+    if(process.env.SVG_DIR)fs.writeFileSync(process.env.SVG_DIR+"/"+m.id+"-"+names.length+"-"+mode+"-"+chart+".svg",svg);
+    count++;
+  }
+}
+for(const chart of ["trend","panels","rank"]){
+  context.location.hash="#/desk?place=San+Jose&metric=unemp&view=index&chart="+chart+"&with=Oakland&with=San+Francisco";
+  desk();
+  assert(context.location.hash.includes("chart="+chart));
+  assert(nodes.dcaption.textContent.includes("100"));
+}
+assert(count>100);
+console.log(count+" chart combinations passed");
+// Edge cases deliberately independent of changes in the daily source files.
+const fixture={id:"fixture",unit:"%",title:"Rate",freq:3,get(n){
+  if(n==="missing")return null;
+  const values=n==="B"?[0,4,3]:[5,7,9,10];
+  return {geo:n==="alias"?"A":n,s:values.map((v,i)=>({t:2020+i,l:String(2020+i),v}))};
+}};
+const names=["A","B","alias","missing"];
+const index=dModel(fixture,names,0,"index");
+assert.equal(index.end.l,"2022");
+assert.equal(index.rows.length,2);
+assert.equal(index.rows[0].aliases.join(","),"A,alias");
+assert.equal(index.missing.join(","),"missing");
+assert.equal(index.rows[1].plot.length,0);
+assert.equal(index.rows[0].plot.at(-1).v,180);
+const prior=dModel(fixture,names,0,"change","2021");
+assert.equal(prior.end.l,"2021");
+assert.equal(prior.dates.length,2);
+assert.equal(prior.rows[0].plot.at(-1).v,2);
+assert.equal(prior.rows[1].plot.at(-1).v,4);
+const ranked=chartSVG(fixture,prior.rows,"change","rank",prior.end,"",[],"");
+assert(ranked.indexOf(">B</text>")>=0&&ranked.indexOf(">B</text>")<ranked.indexOf(">A</text>"));
+assert.equal(dModel(fixture,names,0,"level","1999").end.l,"2022");
