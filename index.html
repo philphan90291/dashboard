@@ -206,6 +206,15 @@ body:has(#measureSheet[open]){overflow:hidden}
 .vtrack div{background:var(--accent);height:100%;border-radius:3px}
 .vgroup{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,285px),1fr));gap:12px}
 .snapshot .dcontrols,.snapshot .ddates,.snapshot .dchartbuttons,.snapshot .dlegend,.snapshot .dresults,.snapshot #dplot+.dline,.snapshot #rawview{display:none}
+.chips{max-width:1050px;margin:auto}.chips .dpanel{margin:12px 0}
+.chipcards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.chipcards .card{margin:0;padding:14px;border-top:3px solid var(--accent)}
+.chipcards strong{display:block;font-size:clamp(22px,3vw,32px);letter-spacing:-.7px}
+.chipcards .dswatch{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;background:var(--series)}.chips .dlegend{margin:12px 0}.chips #rawrows{max-height:370px;overflow:auto}
+.chips .dpanel nav a{padding:8px 12px}.chips nav{margin:8px 0}
+@media(max-width:760px){.chipcards{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.chips .card{padding:9px;font-size:13px}.chips nav a,.chips .dpanel nav a{font-size:13px;padding:6px}
+.chips h2{font-size:18px}.chips .dpanel nav{gap:3px}.chips .dlegend{display:flex}.chips .dpanel button{min-height:44px}}
 </style>
 <header><div class="in"><strong>Bay Area Data Desk</strong><nav id="nav"></nav></div></header>
 <main><div id="status" role="status">Loading figures…</div><div id="page"></div></main>
@@ -782,6 +791,8 @@ function cityPermits(){const d=D.permits;if(!d||!d.labels.length)return"";
 const barList=(rows,f)=>{const max=Math.max(...rows.map(r=>Math.abs(r[1])))||1;return'<div class="bars">'+rows.map(r=>`<span>${esc(r[0])}</span><span><i style="width:${(100*Math.abs(r[1])/max).toFixed(1)}%;background:var(${r[1]<0?"--down":"--c0"})"></i></span><span>${f(r[1])}</span>`).join("")+"</div>"};
 function more(n){
   const out=[],county=countyOf(n),box=(t,inner,note)=>`<div class="card"><h3>${esc(t)}</h3>${inner}<small>${note}</small></div>`;
+  const chips=read(chipMetrics[0],n);
+  if(chips)out.push(box("Semiconductor manufacturing",'<a href="#/semiconductors">'+num(chips.s.at(-1).v)+' jobs · '+esc(short(chips.geo))+' ↗</a>',label(chips.s.at(-1).l)+' · California EDD'));
   if(kind(n)==="county"&&D.vacancy){
     const retail=read(dMetrics.find(m=>m.id==="vacretail"),n);
     if(retail)out.push(box("Retail vacancy",'<a href="#/vacancy/retail">'+esc(retail.geo)+' · '+retail.s[0].v.toFixed(1)+'%</a>',esc(D.vacancy.period)+" · Cushman &amp; Wakefield. "+retailScope));
@@ -860,6 +871,99 @@ let deskObserver;
 function safeHash(s){try{return decodeURIComponent(s)}catch{return ""}}
 const dCities=KEY_CITIES,dCounties=KEY_COUNTIES;
 const dMetrics=[...M];
+// CES titles are truncated in some EDD files. Match only the two distinct
+// published prefixes and reject ambiguous matches.
+const chipSource=["California EDD · Current Employment Statistics","https://data.ca.gov/dataset/current-employment-statistics-ces-2"];
+const chipRest="Rest of California (estimate)";
+const chipNote="Monthly payroll jobs by workplace, not seasonally adjusted. The San Jose metro includes Santa Clara and San Benito counties. The figures do not capture the full chip industry, including design jobs classified outside manufacturing.";
+function chipSeries(area,prefix){
+  const titles=Object.keys(D.ces?.areas?.[area]||{}).filter(k=>k.startsWith(prefix));
+  return titles.length===1?cesSeries(area,titles[0]):null;
+}
+function chipPairs(local,total){
+  const state=new Map((total||[]).map(p=>[p.l,p.v]));
+  return (local||[]).flatMap(p=>{
+    const ca=state.get(p.l);
+    if(!Number.isFinite(ca)||!Number.isFinite(p.v)||ca<=0||p.v<0||p.v>ca)return [];
+    return [{...p,ca,rest:ca-p.v,share:p.v/ca*100}];
+  });
+}
+const chipMetrics=[
+  ["chips","Semiconductor and related device manufacturing jobs","Semiconductor and Related Device"],
+  ["components","Semiconductor and electronic component manufacturing jobs","Semiconductor and Electronic Component"]
+].map(([id,title,prefix])=>({id,title,prefix,topic:"Semiconductors",freq:1,unit:"n",note:chipNote,
+  get(n){
+    if(n===chipRest){
+      const pairs=chipPairs(chipSeries(SJM,prefix),chipSeries(CA,prefix));
+      return got(pairs.map(p=>({...p,v:p.rest})),chipRest,{src:chipSource});
+    }
+    const area=n===CA?CA:n===SJM||["Santa Clara County","San Benito County"].includes(countyOf(n))?SJM:null;
+    return area?got(chipSeries(area,prefix),area,{src:chipSource}):null;
+  }
+}));
+dMetrics.push(...chipMetrics);
+function chipCSV(metric,rows,dates){
+  const header=["Month","Industry","San Jose metro jobs","California jobs","Rest of California jobs (estimate)","Metro share of California (%)","Source"];
+  return [header,...dates.map(({l})=>{
+    const [local,state,rest]=rows.map(r=>r.points.get(l).v);
+    return [l,metric.title,local,state,rest,(local/state*100).toFixed(4),chipSource[1]];
+  })].map(row=>row.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(",")).join("\r\n");
+}
+function chipPage(){
+  const q=new URLSearchParams(location.hash.split("?")[1]||"");
+  const metric=chipMetrics.find(m=>m.id===q.get("industry"))||chipMetrics[0];
+  const mode=["level","index","change","share"].includes(q.get("view"))?q.get("view"):"level";
+  const years=["3","5","10","0"].includes(q.get("years"))?+q.get("years"):5;
+  const share=mode==="share";
+  const chartMode=share?"level":mode;
+  const model=dModel(metric,[SJM,CA,chipRest],years,chartMode,q.get("through"));
+  const {rows,end,dates,common}=model;
+  document.title=metric.title+" | Bay Area Data Desk";
+  const url=(params={})=>"#/semiconductors?"+new URLSearchParams({industry:metric.id,years,view:mode,through:q.get("through")||"",...params});
+  const link=(label,params,active)=>'<a href="'+esc(url(params))+'" '+(active?'aria-current="page"':'')+'>'+label+'</a>';
+  const tabs='<nav class="dline" aria-label="Industry definition">'+chipMetrics.map((m,i)=>link(i?"Including components":"Semiconductor devices",{industry:m.id,through:""},m===metric)).join("")+'</nav>';
+  if(rows.length!==3||!end){
+    $("page").innerHTML='<div class="desk vac"><h1>Semiconductors</h1>'+tabs+'<p>No matching metro and state observations available. '+srcLink({src:chipSource})+'</p></div>';
+    return;
+  }
+  const [metro,state]=rows,ratio=l=>100*metro.points.get(l).v/state.points.get(l).v;
+  const last=ratio(end.l),prev=common.find(p=>p.l===String(+end.l.slice(0,4)-1)+end.l.slice(4));
+  const measure=share?{...metric,id:metric.id+"-share",title:"San Jose metro share of California · "+metric.title,unit:"%"}:metric;
+  const plotted=share?[{...metro,plot:dates.map(({l,t})=>({l,t,v:ratio(l)}))}]:rows;
+  const note=chipNote+" Rest of California subtracts the metro estimate from the state estimate. Rounding and separate estimation can affect the difference.";
+  const caption=chartCaption(measure,plotted,dates,chartMode,"trend",1);
+  const cards=rows.map((r,i)=>{
+    const n=r.last.v,deltaJobs=r.prior?n-r.prior.v:null;
+    const change=deltaJobs===null?"No prior year":(deltaJobs>0?"+":"")+num(deltaJobs)+" jobs"+(r.change==null?"":" · "+delta(metric,r.change));
+    return '<div class="card">'+dDot(i)+esc(short(r.geo))+'<strong>'+num(n)+'</strong><small>'+change+'</small></div>';
+  }).join("");
+  $("page").innerHTML='<div class="desk vac chips"><div class="dcap">Monthly payroll employment · '+label(end.l)+'</div><h1>Semiconductors</h1>'+tabs+
+    '<p>'+esc(metric.title)+'. The broader series includes the narrower one. Adding them would double-count jobs.</p>'+
+    '<h2>'+label(end.l)+' · change from a year earlier</h2><div class="chipcards">'+cards+
+    '<div class="card">Metro share of state<strong>'+last.toFixed(1)+'%</strong><small>'+(prev?delta({unit:"%"},last-ratio(prev.l)):"No prior year")+'</small></div></div>'+
+    '<section class="dpanel"><h2>'+esc(measure.title)+'</h2><nav class="dline" aria-label="Chart view">'+
+    [["level","Jobs"],["change","Annual change"],["index","Index · 100"],["share","State share"]].map(([v,t])=>link(t,{view:v},v===mode)).join("")+'</nav>'+
+    '<div class="dline dspread"><nav class="dline" aria-label="History">'+[3,5,10,0].map(y=>link(y?y+"Y":"All",{years:y},years===y)).join("")+'</nav>'+
+    '<label>Through <select id="chipDate"><option value="">Latest</option>'+common.slice().reverse().map(p=>'<option value="'+esc(p.l)+'" '+(p.l===q.get("through")?"selected":"")+'>'+label(p.l)+'</option>').join("")+'</select></label></div>'+
+    '<p id="dcaption">'+esc(caption)+'</p><div class="dline dlegend">'+plotted.map((r,i)=>'<span>'+dDot(i)+esc(short(r.geo))+'</span>').join("")+'</div><div id="dplot"></div>'+
+    '<div class="dline"><button id="chipCSV">Download figures (CSV)</button><button id="chipSVG">Save chart (SVG)</button></div>'+
+    '<details><summary>Monthly figures · '+dates.length+' months</summary><div id="rawrows" class="scroll"><table><thead><tr><th>Month</th><th>San Jose metro</th><th>California</th><th>Rest of state (est.)</th><th>Metro share</th></tr></thead><tbody>'+
+    dates.slice().reverse().map(({l})=>'<tr><td>'+label(l)+'</td>'+rows.map(r=>'<td>'+num(r.points.get(l).v)+'</td>').join("")+'<td>'+ratio(l).toFixed(1)+'%</td></tr>').join("")+'</tbody></table></div></details>'+
+    '<div class="dnote">'+esc(note)+' <br>'+srcLink({src:chipSource})+'</div></section></div>';
+  $("chipDate").onchange=e=>{location.hash=url({through:e.target.value})};
+  $("chipCSV").onclick=()=>{
+    const a=document.createElement("a");
+    a.href=URL.createObjectURL(new Blob([chipCSV(metric,rows,dates)],{type:"text/csv;charset=utf-8"}));
+    a.download=metric.id+"-"+end.l+".csv";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+  };
+  $("chipSVG").disabled=!plotted.some(r=>r.plot.length);
+  $("chipSVG").onclick=()=>saveChart(measure,plotted,chartMode,"trend",end,caption,[chipSource],note);
+  const graph=$("dplot");
+  let width=graph.clientWidth;
+  const redraw=()=>drawDesk(graph,plotted,measure,chartMode,"trend",end);
+  redraw();deskObserver=new ResizeObserver(()=>{if(width!==graph.clientWidth){width=graph.clientWidth;redraw()}});deskObserver.observe(graph);
+}
+
 // Snapshot rows are [market, vacancy percent, quarterly change in basis
 // points, selected submarkets]. City order maps selectors to report markets.
 const propertyTypes={multifamily:"Multifamily",office:"Office",industrial:"Industrial",retail:"Retail"};
@@ -1071,7 +1175,7 @@ function desk(){
     const scroll=$("mlist").scrollTop;
     const term=$("dsearch").value.trim().toLowerCase(),groups=new Map();
     for(const m of dMetrics){
-      const tags=m.snapshot?"vacancy rates vacant real estate "+(m.id==="vacmultifamily"?"apartments rental housing":""):{vcd:"venture capital vc funding",vcn:"venture capital vc",air:"travel flights airport",bart:"travel transit ridership",hpi:"house prices",fent:"drugs",homicides:"murder",permitsy:"construction permits",pop:"demographics",wage:"pay salary",gdp:"gdp"}[m.id]||"";
+      const tags=m.topic==="Semiconductors"?"chip chips semiconductor semiconductors silicon valley manufacturing":m.snapshot?"vacancy rates vacant real estate "+(m.id==="vacmultifamily"?"apartments rental housing":""):{vcd:"venture capital vc funding",vcn:"venture capital vc",air:"travel flights airport",bart:"travel transit ridership",hpi:"house prices",fent:"drugs",homicides:"murder",permitsy:"construction permits",pop:"demographics",wage:"pay salary",gdp:"gdp"}[m.id]||"";
       if(![m.topic,m.title,tags,m.id,m.id.startsWith("permits")?"housing permits":"",m.rate?"rate":""].join(" ").toLowerCase().includes(term))continue;
       const r=read(m,focus);
       if(!r&&!term)continue;
@@ -1118,6 +1222,7 @@ function desk(){
     $("dpanel").className="dpanel"+(m.snapshot?" snapshot":"");
     $("dpanel").innerHTML=`<div class="dline dspread"><span class="dcap">${esc(m.topic)} · ${m.acs?"5-year estimates":end?.l.length===7&&end.l.includes("-")?"Monthly":end?.l.includes("Q")?"Quarterly":m.freq===0?"Weekly":"Annual"}</span><button class="dmobile" id="jump">Measures</button></div>
       <h1>${esc(m.title)}</h1>
+      ${m.topic==="Semiconductors"?'<p><a href="#/semiconductors?industry='+m.id+'">Compare the San Jose metro, California and the rest of the state ↗</a></p>':""}
       ${m.snapshot?'<p><a href="#/vacancy/'+m.id.slice(3)+'">Submarkets and quarterly changes ↗</a></p>':""}
       ${coveragePanel(focus)}
       <button id="placesToggle" aria-controls="dplaces" aria-expanded="${placesOpen}">${names.length===1?"Add comparison places":"Edit comparison · "+names.length+" places"}</button>
@@ -1340,9 +1445,9 @@ function route(){
   document.title="Bay Area Data Desk";cache.clear();SP=[];CITES=[];$("stip").hidden=true;
   const h=safeHash(location.hash.replace(/^#\/?/,"")),[a,b,c]=h.split("/");
   deskObserver?.disconnect();
-  const tab=a==="vacancy"?"vacancy":a==="briefing"?"briefing":a==="place"?"places":a==="compare"||COMPARE[a]?"compare":a==="annual"||a==="method"?a:"";
-  $("nav").innerHTML=[["","Dashboard","#/"],["vacancy","Vacancy","#/vacancy/office"],["briefing","Briefing","#/briefing"],["places","Places",pagehref("San Jose")],["compare","Compare","#/compare/cities"],["annual","Yearly context","#/annual"],["method","Sources and method","#/method"]].map(([k,t,u])=>`<a href="${u}"${k===tab?' aria-current="page"':""}>${t}</a>`).join("")+'<a href="topics.html">Topic pages</a>';
-  if(a==="vacancy")vacancyPage(b);else if(a==="place")placePage(h.slice(6));else if(a==="compare"&&Object.hasOwn(COMPARE,b))comparePage(b,c);else if(Object.hasOwn(COMPARE,a))comparePage(a);else if(a==="annual")annualPage();else if(a==="method")methodPage();else if(a==="briefing")briefing();else desk();
+  const tab=a.startsWith("semiconductors?")||a==="semiconductors"?"semiconductors":a==="vacancy"?"vacancy":a==="briefing"?"briefing":a==="place"?"places":a==="compare"||COMPARE[a]?"compare":a==="annual"||a==="method"?a:"";
+  $("nav").innerHTML=[["","Dashboard","#/"],["semiconductors","Semiconductors","#/semiconductors"],["vacancy","Vacancy","#/vacancy/office"],["briefing","Briefing","#/briefing"],["places","Places",pagehref("San Jose")],["compare","Compare","#/compare/cities"],["annual","Yearly context","#/annual"],["method","Sources and method","#/method"]].map(([k,t,u])=>`<a href="${u}"${k===tab?' aria-current="page"':""}>${t}</a>`).join("")+'<a href="topics.html">Topic pages</a>';
+  if(tab==="semiconductors")chipPage();else if(a==="vacancy")vacancyPage(b);else if(a==="place")placePage(h.slice(6));else if(a==="compare"&&Object.hasOwn(COMPARE,b))comparePage(b,c);else if(Object.hasOwn(COMPARE,a))comparePage(a);else if(a==="annual")annualPage();else if(a==="method")methodPage();else if(a==="briefing")briefing();else desk();
   window.scrollTo&&window.scrollTo(0,0)}
 const FILES="jobs ces housing vacancy homeless rhna compare rent people demographics pop crime solved traffic calls mec unhoused deaths_recent deaths overdose permits bart airports water wages vc gdp salestax business cityfunds countyfunds tests air data".split(" ");
 (async()=>{
