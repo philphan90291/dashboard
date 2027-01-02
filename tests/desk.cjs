@@ -91,3 +91,45 @@ assert.equal(read(byId("pit"),"Oakland").geo,"CA-502 Oakland, Berkeley/Alameda C
 assert(!read(byId("pit"),"Oakland").s.some(p=>p.l==="2021"));
 assert(peerCoverage(dCities).shared.has("fbiROB"));
 assert(!read(byId("calls"),"Oakland"));
+
+// Exercise phone-specific defaults and events without requiring a browser.
+// DOM stubs test the handlers and SVG coordinates, not CSS or native UI layout.
+context.matchMedia=()=>({matches:true});
+const sheet=element("measureSheet"),menu=element("measureMenu"),grid=element("deskGrid");
+sheet.append=node=>node.parentNode=sheet;
+sheet.showModal=()=>sheet.open=true;
+sheet.close=()=>sheet.open=false;
+grid.prepend=node=>node.parentNode=grid;
+element("dsearch").focus=()=>{};
+const child=element("child");
+child.contains=()=>false;
+child.offsetWidth=165;
+child.setAttribute=()=>{};
+child.removeAttribute=()=>{};
+const graph=element("dplot");
+graph.getBoundingClientRect=()=>({left:0});
+for(const width of [320,375,390,430]){
+  graph.clientWidth=width-46;
+  context.location.hash="#/desk?place=Santa+Clara+County&metric=unemp";
+  desk();
+  assert(context.location.hash.includes("chart=rank"));
+  assert.equal((graph.innerHTML.match(/<rect /g)||[]).length,9);
+  for(const rect of graph.innerHTML.matchAll(/<rect x="([\d.]+)" y="[\d.]+" width="([\d.]+)"/g))
+    assert(+rect[1]+ +rect[2]<=graph.clientWidth);
+  nodes.browse.onclick();
+  assert(sheet.open&&menu.parentNode===sheet);
+  nodes.closeSheet.onclick();
+  assert(!sheet.open&&menu.parentNode===grid);
+  nodes.dcities.onclick();
+  assert(context.location.hash.includes("chart=trend"));
+  graph.onpointerdown({clientX:width/2,pointerType:"touch"});
+  graph.onpointerleave({pointerType:"touch"});
+  assert(!child.hidden&&child.innerHTML.includes("Oakland"));
+  graph.onkeydown({key:"Escape"});
+  assert(child.hidden);
+  context.location.hash="#/desk?place=Marin+County&chart=trend";
+  desk();
+  assert(context.location.hash.includes("chart=trend"));
+  assert.doesNotMatch(graph.innerHTML,/NaN|undefined|Infinity/);
+}
+console.log("Mobile handler checks passed");
