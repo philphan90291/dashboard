@@ -782,12 +782,17 @@ function cityPermits(){const d=D.permits;if(!d||!d.labels.length)return"";
 const barList=(rows,f)=>{const max=Math.max(...rows.map(r=>Math.abs(r[1])))||1;return'<div class="bars">'+rows.map(r=>`<span>${esc(r[0])}</span><span><i style="width:${(100*Math.abs(r[1])/max).toFixed(1)}%;background:var(${r[1]<0?"--down":"--c0"})"></i></span><span>${f(r[1])}</span>`).join("")+"</div>"};
 function more(n){
   const out=[],county=countyOf(n),box=(t,inner,note)=>`<div class="card"><h3>${esc(t)}</h3>${inner}<small>${note}</small></div>`;
+  if(kind(n)==="county"&&D.vacancy){
+    const retail=read(dMetrics.find(m=>m.id==="vacretail"),n);
+    if(retail)out.push(box("Retail vacancy",'<a href="#/vacancy/retail">'+esc(retail.geo)+' · '+retail.s[0].v.toFixed(1)+'%</a>',esc(D.vacancy.period)+" · Cushman &amp; Wakefield. "+retailScope));
+  }
   if(vacancyCities.includes(n)&&D.vacancy){
     const links=Object.entries(propertyTypes).map(([type,title])=>{
       const r=marketRows(type).find(x=>x.city===n);
+      if(!r)return "";
       return '<p><a href="#/vacancy/'+type+'">'+title+' · '+esc(r.name)+'</a> <b>'+r.rate.toFixed(1)+'%</b></p>';
     }).join("");
-    out.push(box("Market vacancy",links,esc(D.vacancy.period)+" · CBRE. Report areas can extend beyond city limits."));
+    out.push(box("Market vacancy",links,esc(D.vacancy.period)+" · CBRE and Cushman &amp; Wakefield. Report areas can extend beyond city limits."));
   }
   const plan=kind(n)==="city"&&D.rhna?.places[n];
   if(plan?.levels?.length===4&&plan.levels.every(pair=>pair.every(Number.isFinite))){
@@ -857,7 +862,9 @@ const dCities=KEY_CITIES,dCounties=KEY_COUNTIES;
 const dMetrics=[...M];
 // Snapshot rows are [market, vacancy percent, quarterly change in basis
 // points, selected submarkets]. City order maps selectors to report markets.
-const propertyTypes={multifamily:"Multifamily",office:"Office",industrial:"Industrial"};
+const propertyTypes={multifamily:"Multifamily",office:"Office",industrial:"Industrial",retail:"Retail"};
+const propertySource=type=>type==="retail"?"Cushman & Wakefield":"CBRE";
+const retailScope="Vacant share of tracked shopping center floor area. These rates do not measure every street storefront.";
 const vacancyCities=["San Jose","Oakland","San Francisco"];
 function marketRows(type){
   const data=D.vacancy;
@@ -878,15 +885,15 @@ function vacancyPage(which){
     '<div class="vtrack"><div style="width:'+rate*100/scale+'%"></div></div>'+change+'</div>';
   const deltaText=bps=>bps===0?"Unchanged from last quarter":(bps>0?"Up ":"Down ")+(Math.abs(bps)/100).toFixed(2)+" percentage points from last quarter";
   const tabs=Object.entries(propertyTypes).map(([k,t])=>'<a href="#/vacancy/'+k+'" '+(k===type?'aria-current="page"':'')+'>'+t+'</a>').join("");
-  $("page").innerHTML='<div class="desk vac"><div class="dcap">CBRE Research · '+esc(f.period)+' · Manual update</div><h1>'+title+'</h1>'+
-    '<nav class="dline">'+tabs+'</nav><p>'+(type==="multifamily"?"Share of apartment units vacant in the tracked inventory.":"Share of tracked floor area vacant. Space marketed for future occupancy can still be occupied.")+' Market boundaries vary by property type and can cross city and county lines.</p>'+
+  $("page").innerHTML='<div class="desk vac"><div class="dcap">' +esc(propertySource(type))+' · '+esc(f.period)+' · Manual update</div><h1>'+title+'</h1>'+
+    '<nav class="dline">'+tabs+'</nav><p>'+(type==="retail"?retailScope:type==="multifamily"?"Share of apartment units vacant in the tracked inventory.":"Share of tracked floor area vacant. Space marketed for future occupancy can still be occupied.")+' Market boundaries vary by property type and can cross city and county lines.</p>'+
     '<section class="card"><h2>Market comparison</h2><small>All bars on this page run from 0% to '+scale+'%.</small>'+
     sorted.map(r=>bar(r.name,r.rate,'<small>'+deltaText(r.bps)+'</small>')).join("")+
     '<div class="dline"><button id="vcsv">Download CSV</button><a href="#/desk?metric=vac'+type+'&amp;chart=rank">Open chart tools ↗</a></div></section>'+
-    '<h2>Selected submarkets</h2><p>Each group comes from the report linked below it. CBD means central business district. A submarket with a city name can cover only part of that city.</p>'+
+    '<h2>Selected submarkets</h2><p>Each group comes from the report linked below it. County totals and smaller areas can overlap. CBD means central business district. A submarket with a city name can cover only part of that city.</p>'+
     '<div class="vgroup">'+rows.map(r=>'<section class="card"><h3>'+esc(r.name)+'</h3>'+
       Object.entries(r.areas).sort((a,b)=>b[1]-a[1]).map(([n,v])=>bar(n,v)).join("")+
-      srcLink({src:["CBRE report (PDF) ↗",r.url]})+'</section>').join("")+'</div></div>';
+      srcLink({src:[propertySource(type)+" report (PDF) ↗",r.url]})+'</section>').join("")+'</div></div>';
   $("vcsv").onclick=()=>{
     const lines=[["Quarter","Property","Market","Submarket","Vacancy (%)","Quarterly change (basis points)","Source"]];
     for(const r of rows){
@@ -899,10 +906,17 @@ function vacancyPage(which){
   };
 }
 for(const [type,name] of Object.entries(propertyTypes)){
-  dMetrics.push({id:"vac"+type,title:name+" vacancy",topic:"Real estate",unit:"%",freq:2,snapshot:true,
-    note:"CBRE quarterly snapshot. Figures cover report markets associated with the selected cities. Market boundaries vary by property type. Updated manually.",
-    get(n){const r=marketRows(type).find(x=>x.city===n);
-      return r?got(zip([D.vacancy.period],[r.rate]),r.name,{src:["CBRE · "+r.name+" · "+name,r.url]}):null}});
+  dMetrics.push({id:"vac"+type,title:name+(type==="retail"?" shopping center":"")+" vacancy",topic:"Real estate",unit:"%",freq:2,snapshot:true,
+    note:propertySource(type)+" quarterly snapshot. "+(type==="retail"?retailScope+" County comparisons use reported county figures where available and Silicon Valley for Santa Clara County. ":"")+" Figures cover report markets associated with the selected cities. Market boundaries vary by property type. Updated manually.",
+    get(n){
+      const rows=marketRows(type);
+      let r=rows.find(x=>x.city===n);
+      if(type==="retail"&&kind(n)==="county"){
+        const county=rows.find(x=>Object.hasOwn(x.areas,n));
+        if(county)r={...county,name:n,rate:county.areas[n]};
+        else if(n==="Santa Clara County")r=rows.find(x=>x.name==="Silicon Valley");
+      }
+      return r?got(zip([D.vacancy.period],[r.rate]),r.name,{src:[propertySource(type)+" · "+r.name+" · "+name,r.url]}):null}});
 }
 
 for(const [id,title] of [["force","Civilian labor force"],["unemployed","Unemployed residents"]]){
