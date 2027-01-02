@@ -134,6 +134,68 @@ main{padding:12px}.dgrid{display:flex;flex-direction:column}.dpanel,.dmenu{width
 .dpanel p:empty{display:none}
 .dmenu span{overflow-wrap:anywhere}
 .dtop>div{max-width:100%}
+#measureSheet{color:var(--ink);background:var(--card);border:0;border-radius:16px;padding:16px;width:min(94vw,480px);max-height:92vh;max-height:92dvh;overscroll-behavior:contain}
+#measureSheet::backdrop{background:#051b2b91}
+#measureSheet .dmenu{position:static;border:0;padding:0}
+#measureSheet #mlist{max-height:52vh;max-height:52dvh}
+#measureSheet .dmenu>.dline b{display:none}
+body:has(#measureSheet[open]){overflow:hidden}
+#placesToggle{display:none}
+.dresults{max-width:100%;overflow:auto}
+#rawrows tr>:first-child{position:sticky;left:0;background:var(--card);z-index:1}
+#rawrows th:first-child{z-index:3}
+@media screen and (max-width:760px){
+  header .in{padding:8px 12px 4px}
+  header strong{font-size:20px}
+  header nav{width:100%;scrollbar-width:thin}
+  header a,.dtop a{display:inline-flex;align-items:center;min-height:44px}
+  main{padding:10px 10px calc(28px + env(safe-area-inset-bottom))}
+  .desk button,.desk select,.desk .dpanel .dplace,.desk .dpanel .dcontrols button,main button,main input,main select{min-height:44px}
+  .desk input,.desk select,main input,main select{font-size:16px}
+  .desk .dtop{gap:3px}
+  .dtop>div:first-child,.desk #focusplace{width:100%;max-width:100%}
+  .desk #focusplace{font-size:clamp(21px,6.4vw,29px);letter-spacing:-.5px;text-overflow:ellipsis}
+  .dtop>div:last-child{display:grid;grid-template-columns:auto auto minmax(0,1fr);width:100%;gap:5px}
+  .dtop>div:last-child button{padding:4px 7px;font-size:13px}
+  .desk #browse{grid-column:span 2;background:var(--head);color:#fff}
+  .dtop a{justify-content:center;font-size:13px}
+  .desk .dtiles{margin-bottom:10px;padding:2px 2px 5px;scrollbar-width:thin}
+  .desk .dtiles button{min-width:clamp(134px,42vw,180px);font-size:13px}
+  .dgrid,.dgrid>*{min-width:0;max-width:100%}
+  .dgrid>.dmenu{display:none}
+  .dpanel{padding:12px;overflow-wrap:anywhere}
+  .dpanel h1{font-size:clamp(21px,5.9vw,26px);line-height:1.15}
+  .dmenu label{min-height:44px}
+  .dpanel .dcap{flex:1;min-width:0}
+  .dpanel .dcoverage{padding:0;margin:0 0 8px}
+  .dpanel summary{padding:11px 0;min-height:44px}
+  #placesToggle{display:flex;width:100%;align-items:center;justify-content:space-between;padding:6px 10px;gap:6px;text-align:left}
+  #placesToggle:after{content:"+";font-size:20px}
+  #placesToggle[aria-expanded=true]:after{content:"−"}
+  #placesToggle[aria-expanded=false]+.dplaces{display:none}
+  .dplaces{margin:9px 0}
+  .dplaces b{width:100%}
+  .dpanel .dcontrols{margin-top:9px;padding-top:9px;gap:6px}
+  .dcontrols>div,.dchartbuttons{width:100%;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px}
+  .desk .dcontrols button,.desk .dchartbuttons button{font-size:13px;line-height:1.15;padding:4px;overflow-wrap:normal}
+  #dthrough{min-width:0;flex:1;width:0;text-overflow:ellipsis}
+  .dlegend{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+  .dlegend span{font-size:12px}
+  .dlegend.labeled{display:none}
+  .dpanel .dactions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  #dfeedback{grid-column:1/-1}
+  #dfeedback textarea{max-width:100%}
+  #dplot .dtooltip{position:static;max-width:100%;margin:4px 0 10px;box-shadow:none;font-size:13px;white-space:normal}
+  #dplot .dtooltip>div{display:flex;align-items:center;gap:4px;padding:3px 0}
+  #dplot .dtooltip>div b{margin-left:auto}
+  .dresults table{font-size:13px}
+  .dresults td:not(:first-child),.dresults th:not(:first-child){white-space:nowrap;overflow-wrap:normal;padding:9px 5px}
+  .dresults tr>:first-child{min-width:86px;max-width:125px;position:sticky;left:0;background:var(--card);overflow-wrap:normal}
+  .dpanel #rawrows th,.dpanel #rawrows td{padding:10px 7px;font-size:13px}
+  .dpanels{grid-template-columns:minmax(0,1fr)}
+  .card,.two>*{min-width:0;max-width:100%}
+  .card .scroll{max-width:100%}
+}
 </style>
 <header><div class="in"><strong>Bay Area Data Desk</strong><nav id="nav"></nav></div></header>
 <main><div id="status" role="status">Loading figures…</div><div id="page"></div></main>
@@ -875,31 +937,52 @@ function desk(){
   let metric=dMetrics.find(m=>m.id===query.get("metric"))||BYID.unemp;
   let years=["3","5","10","0"].includes(query.get("years"))?+query.get("years"):5;
   let through=query.get("through")||"";
-  let chart=["rank","panels"].includes(query.get("chart"))?query.get("chart"):"trend";
+  const phone=()=>typeof matchMedia==="function"&&matchMedia("(max-width:760px)").matches;
+  let placesOpen=false,chartChosen=query.has("chart");
+  let chart=["trend","rank","panels"].includes(query.get("chart"))?query.get("chart"):phone()&&names.length>5?"rank":"trend";
   let mode=query.get("view")==="index"?"index":query.get("view")==="change"||(!query.has("view")&&metric.index)?"change":"level";
   const options=(list,selected)=>list.map(n=>'<option '+(n===selected?"selected":"")+'>'+esc(n)+'</option>').join("");
   $("page").innerHTML=`<div class="desk">
     <div class="dline dspread dtop"><div><div class="dcap">Place overview</div><select id="focusplace" aria-label="Focus place">${options(valid,focus)}</select></div>
-    <div class="dline"><button id="dcities">Cities</button><button id="dcounties">9 counties</button><button id="dbench">State &amp; U.S.</button><button class="dmobile" id="browse">All measures ↓</button><a id="profile">Full profile ↗</a></div></div>
+    <div class="dline"><button id="dcities">Cities</button><button id="dcounties">9 counties</button><button id="dbench">State &amp; U.S.</button><button class="dmobile" id="browse">Find a measure</button><a id="profile">Full profile ↗</a></div></div>
     <div class="dtiles" id="dtiles"></div>
-    <div class="dgrid"><aside class="dmenu"><div class="dline dspread"><b>Measures</b><small id="total"></small></div>
+    <dialog id="measureSheet" aria-labelledby="sheetTitle"><div class="dline dspread"><h2 id="sheetTitle" style="margin:0">Find a measure</h2><button id="closeSheet">Close</button></div></dialog>
+    <div class="dgrid" id="deskGrid"><aside class="dmenu" id="measureMenu"><div class="dline dspread"><b>Measures</b><small id="total"></small></div>
     <label style="display:flex;align-items:center;gap:7px;font-size:13px"><input style="width:auto;min-height:20px" type="checkbox" id="dshared">Shared by all selected places</label>
     <input id="dsearch" type="search" aria-label="Search measures" placeholder="Search rent, crime, jobs…"><div id="mlist"></div></aside>
     <section class="dpanel" id="dpanel"></section></div></div>`;
+  const sheet=$("measureSheet");
+  const hideSheet=()=>{
+    if(sheet.open)sheet.close();
+    if($("measureMenu").parentNode===sheet)$("deskGrid").prepend($("measureMenu"));
+  };
+  sheet.onclose=()=>{if(!sheet.open&&sheet.isConnected)hideSheet()};
+  $("closeSheet").onclick=hideSheet;
   function selectMetric(id){
+    hideSheet();
     through="";metric=dMetrics.find(m=>m.id===id);mode=metric.index?"change":"level";
-    render();if(matchMedia("(max-width:760px)").matches)$("dpanel").scrollIntoView();
+    render();if(phone())$("dpanel").scrollIntoView();
   }
   function choose(n,group){
-    through="";focus=n;names=[...new Set([n,...group])];$("focusplace").value=n;
+    placesOpen=false;through="";focus=n;names=[...new Set([n,...group])];$("focusplace").value=n;
     if(!read(metric,n))metric=dMetrics.find(m=>read(m,n))||BYID.unemp;
+    if(!chartChosen&&phone())chart=names.length>5?"rank":"trend";
     mode=metric.index?"change":"level";$("dsearch").value="";render();
   }
   $("focusplace").onchange=e=>{const n=e.target.value;choose(n,kind(n)==="county"?dCounties:BENCH.includes(n)?[...dCities,...BENCH]:dCities)};
   $("dcities").onclick=()=>choose(dCities.includes(focus)?focus:dCities[0],dCities);
   $("dcounties").onclick=()=>choose(dCounties.includes(focus)?focus:dCounties[0],dCounties);
   $("dbench").onclick=()=>{names=[...new Set([focus,...peers(),CA,US])];render()};
-  $("browse").onclick=()=>{$("dsearch").scrollIntoView();$("dsearch").focus()};
+  $("browse").onclick=()=>{
+    if(phone()&&typeof sheet.showModal==="function"){
+      sheet.append($("measureMenu"));
+      if(!sheet.open)sheet.showModal();
+    }else{
+      $("measureMenu").style.display="block";
+      $("measureMenu").scrollIntoView();
+    }
+    $("dsearch").focus();
+  };
   $("dsearch").oninput=menu;
   $("dshared").checked=query.get("shared")==="1";
   $("dshared").onchange=render;
@@ -950,32 +1033,34 @@ function desk(){
     const sources=[...new Map(rows.flatMap(r=>[r.src,r.extra]).filter(Boolean).map(src=>[src[1],src])).values()];
     const latest=end?dPeriod(m,end.l):"";
     const note=[m.note,m.id==="vcd"||m.id==="vcn"?"The calculation assumes zero filings for a place absent from a quarter.":null,m.acs?"Each point covers five years. Adjacent windows overlap. Changes use separate five-year periods.":null,m.acs&&m.unit==="$"?"Dollar amounts use each survey’s own price year. Changes include inflation.":null,m.id==="employed"?"Counts employed people by residence, including those who commute elsewhere.":null,m.id==="rent"?"Gross rent paid by existing tenants, including utilities. This is a survey estimate, separate from current asking rents.":null,m.id==="permitsy"?"Units authorized for construction. Completion dates may differ.":null,m.id==="violent"||m.id==="property"?"FBI series. State DOJ counts are available separately.":null].filter(Boolean).join(" ");
-    $("dpanel").innerHTML=`<div class="dline dspread"><span class="dcap">${esc(m.topic)} · ${m.acs?"5-year estimates":end?.l.length===7&&end.l.includes("-")?"Monthly":end?.l.includes("Q")?"Quarterly":m.freq===0?"Weekly":"Annual"}</span><button class="dmobile" id="jump">Measures ↓</button></div>
+    $("dpanel").innerHTML=`<div class="dline dspread"><span class="dcap">${esc(m.topic)} · ${m.acs?"5-year estimates":end?.l.length===7&&end.l.includes("-")?"Monthly":end?.l.includes("Q")?"Quarterly":m.freq===0?"Weekly":"Annual"}</span><button class="dmobile" id="jump">Measures</button></div>
       <h1>${esc(m.title)}</h1>
       ${coveragePanel(focus)}
-      <div class="dline"><b>${esc(focus)}</b>${choices.map(n=>`<button class="dplace" data-n="${esc(n)}" aria-pressed="${names.includes(n)}">${names.includes(n)?"✓ ":"+ "}${esc(n)}</button>`).join("")}
+      <button id="placesToggle" aria-controls="dplaces" aria-expanded="${placesOpen}">${names.length===1?"Add comparison places":"Edit comparison · "+names.length+" places"}</button>
+      <div class="dline dplaces" id="dplaces"><b>${esc(focus)}</b>${choices.map(n=>`<button class="dplace" data-n="${esc(n)}" aria-pressed="${names.includes(n)}">${names.includes(n)?"✓ ":"+ "}${esc(n)}</button>`).join("")}
       <select id="dadd" aria-label="Add a comparison place" style="width:9rem"><option value="">Add place…</option>${options(valid.filter(n=>!names.includes(n)))}</select><button id="solo">Solo</button></div>
       <p id="dmsg" role="status">${resetDate?"Selected date unavailable. Reset to latest shared period. ":""}${missing.length?"No series for "+esc(missing.join(", "))+". ":""}${rows.filter(r=>r.aliases.some(n=>n!==r.geo)).map(r=>esc(r.aliases.join(", ")+" → "+r.geo+".")).join(" ")}</p>
       ${end?`<div class="dline dspread dcontrols"><div class="dline">${buttons("view",[["level","Levels"],["change",lag+"-year change"],["index","Index · 100"]],mode)}</div><div class="dline">${buttons("years",[[3,"3Y"],[5,"5Y"],[10,"10Y"],[0,"All"]],years)}</div></div>
       <div class="dline" style="margin-top:10px"><label for="dthrough">Through</label>
       <select id="dthrough"><option value="">Latest shared · ${dPeriod(m,common.at(-1).l)}</option>${common.slice().reverse().map(p=>`<option value="${esc(p.l)}" ${p.l===through?"selected":""}>${dPeriod(m,p.l)}</option>`).join("")}</select></div>
-      <div class="dline" style="font-size:13px;margin:10px 0">${rows.map((r,i)=>`<span title="${esc(r.geo)}">${dDot(i)}${esc(short(r.geo))}</span>`).join("")}</div>
-      <div class="dline dspread"><div class="dline">${buttons("chart",[["trend","Trend"],["panels","Side by side"],["rank","Ranked bars"]],chart)}</div><button id="dsvg">Save SVG ↓</button></div>
+      <div class="dline dlegend ${chart==="trend"?"":"labeled"}" style="font-size:13px;margin:10px 0">${rows.map((r,i)=>`<span title="${esc(r.geo)}">${dDot(i)}${esc(short(r.geo))}</span>`).join("")}</div>
+      <div class="dline dchartbuttons">${buttons("chart",[["trend","Trend"],["panels","Side by side"],["rank","Ranked bars"]],chart)}</div>
       <p id="dcaption"></p><div id="dplot"></div><div class="dline dspread"><b>${through?"Selected":"Latest common"} period · ${latest}</b><small>Change over ${lag} year${lag===1?"":"s"}</small></div>
-      <table><thead><tr><th>Coverage</th><th>Earlier</th><th>${latest}</th>${m.unit!=="%"?'<th class="dabs">Difference</th>':""}<th>Change</th></tr></thead>
+      <div class="dresults" tabindex="0" role="region" aria-label="Comparison values"><table><thead><tr><th>Coverage</th><th>Earlier</th><th>${latest}</th>${m.unit!=="%"?'<th class="dabs">Difference</th>':""}<th>Change</th></tr></thead>
       <tbody>${rows.map((r,i)=>{
         const p=r.last,q=r.prior,moe=r.moe?.[p.l],old=r.moe?.[q?.l],within=moe!=null&&old!=null&&Math.abs(p.v-q.v)<=Math.hypot(moe,old);
         return `<tr><td>${dDot(i)}${esc(short(r.geo))}${r.geo!==r.name?"<small>"+esc(r.geo===short(r.geo)?"For "+r.name:r.geo)+"</small>":""}</td>
           <td>${dFmt(m,q?.v)}${q?"<small>"+dPeriod(m,q.l)+"</small>":""}</td><td>${dFmt(m,p.v)}${moe!=null?"<small>±"+dFmt(m,moe)+"</small>":""}</td>
           ${m.unit!=="%"?`<td class="dabs">${q?(p.v>q.v?"+":p.v<q.v?"−":"")+dFmt(m,Math.abs(p.v-q.v)):"—"}</td>`:""}
           <td>${r.change==null?"—":delta(m,r.change)}${within?"<small>Within error</small>":""}</td></tr>`
-      }).join("")}</tbody></table>
+      }).join("")}</tbody></table></div>
       ${!through&&rows.some(r=>r.s.at(-1).l!==end.l)?"<p>More recent releases available separately — "+rows.filter(r=>r.s.at(-1).l!==end.l).map(r=>esc(short(r.geo))+" ("+dPeriod(m,r.s.at(-1).l)+")").join(", ")+".</p>":""}
-      <div class="dline" style="margin-top:14px"><button id="dexport">Download CSV</button><button id="dcopy">Copy figures &amp; sources</button><button id="dlink">Copy link</button><small role="status" id="dfeedback"></small></div>`:"<p>No shared observations. Remove a comparison or choose a different measure.</p>"}
+      <div class="dline dactions" style="margin-top:14px"><button id="dsvg">Save SVG ↓</button><button id="dexport">Download CSV</button><button id="dcopy">Copy figures &amp; sources</button><button id="dlink">Copy link</button><small role="status" id="dfeedback"></small></div>`:"<p>No shared observations. Remove a comparison or choose a different measure.</p>"}
       ${end?'<details id="rawview"><summary>Chart values · '+dates.length+' periods</summary><div id="rawrows" style="overflow:auto;max-height:375px"></div></details>':""}
       <div class="dnote"><p>${esc(note)}</p><p>${sources.map(src=>srcLink({src})).join(" · ")}</p></div>
       <details><summary>How to read these figures</summary>Overview cards show the latest observation for the focus place. The chart and download use dates shared by all available series in the selection. The table shows original levels for the selected end date and the earlier observation for each series. Index values divide each level by its first shared level in the window and multiply by 100. Rankings use unrounded figures and may include survey estimates with overlapping margins of error. A dash indicates an unavailable figure or change that cannot be calculated. Percentage rates change in percentage points. Other changes are relative, except unhealthy days, which use days. Survey margins appear where available. “Within error” means the absolute difference does not exceed the two margins combined in quadrature. <a href="#/method">Full methodology</a></details>`;
     $("jump").onclick=$("browse").onclick;
+    $("placesToggle").onclick=e=>{placesOpen=!placesOpen;e.currentTarget.setAttribute("aria-expanded",String(placesOpen))};
     if($("showpeers"))$("showpeers").onclick=()=>{
       names=[...new Set([focus,...peers()])];
       $("dshared").checked=true;$("dsearch").value="";
@@ -1004,12 +1089,15 @@ function desk(){
     const graph=$("dplot");
     const caption=chartCaption(m,rows,dates,mode,chart,lag);
     $("dcaption").textContent=caption;
-    $("dpanel").querySelectorAll("[data-chart]").forEach(b=>b.onclick=()=>{chart=b.dataset.chart;render()});
+    $("dpanel").querySelectorAll("[data-chart]").forEach(b=>b.onclick=()=>{chartChosen=true;chart=b.dataset.chart;render()});
     const canDraw=rows.some(r=>chart==="rank"?r.plot.at(-1)?.l===end.l:r.plot.length);
     $("dsvg").disabled=!canDraw;
     $("dsvg").onclick=()=>saveChart(m,rows,mode,chart,end,caption,sources,note);
     const redraw=()=>drawDesk(graph,rows,m,mode,chart,end);
-    redraw();deskObserver=new ResizeObserver(redraw);deskObserver.observe(graph);
+    let lastWidth=graph.clientWidth;
+    redraw();deskObserver=new ResizeObserver(()=>{
+      if(graph.clientWidth!==lastWidth){lastWidth=graph.clientWidth;redraw()}
+    });deskObserver.observe(graph);
     const copy=async t=>{
       try{await navigator.clipboard.writeText(t);$("dfeedback").textContent="Copied"}
       catch{const area=document.createElement("textarea");area.value=t;$("dfeedback").replaceChildren(area);area.select()}
@@ -1063,7 +1151,7 @@ function drawDesk(el,rows,m,mode,chart,end){
   if(chart==="trend")return deskPlot(el,rows,m,mode);
   if(chart==="rank"){
     const bars=rankedBars(rows,m,mode,end,el.clientWidth);
-    el.innerHTML=bars?'<svg role="img" aria-label="'+esc(m.title+" ranked for "+dPeriod(m,end.l))+'" width="100%" height="'+(55*rows.filter(r=>r.plot.at(-1)?.l===end.l).length)+'">'+bars+'</svg>':"<p>No comparable values for this period.</p>";
+    el.innerHTML=bars?'<svg role="img" aria-label="'+esc(m.title+" ranked for "+dPeriod(m,end.l))+'" width="100%" style="height:'+(55*rows.filter(r=>r.plot.at(-1)?.l===end.l).length)+'px">'+bars+'</svg>':"<p>No comparable values for this period.</p>";
     return;
   }
   el.innerHTML='<div class="dpanels">'+rows.map((r,i)=>'<section>'+dDot(i)+'<b>'+esc(short(r.geo))+'</b> · '+chartValue(m,mode,r.plot.at(-1)?.l===end.l?r.plot.at(-1).v:null)+'<div></div></section>').join("")+'</div>';
@@ -1139,7 +1227,7 @@ function deskPlot(el,rows,m,mode,panel=-1,width=el.clientWidth){
     if(panel>=0&&panel!==i)return;
     const s=r.plot,color=dColors[i],gap=m.id==="mortgage" ? .028 : m.freq===3 ? 1.01 : m.freq===2 ? .26 : .09;
     const line=s.map((p,j)=>(!j||p.t-s[j-1].t>gap?"M":"L")+x(p.t)+" "+y(p.v)).join(" ");
-    svg+=`<path d="${line}" fill="none" stroke="${color}" stroke-width="${i?2:3}" stroke-linejoin="round"/>`;
+    svg+=`<path d="${line}" fill="none" stroke="${color}" stroke-width="${i?2:3}" ${i>=8?'stroke-dasharray="6 3"':""} stroke-linejoin="round"/>`;
     for(const [j,p] of s.entries())if(s.length<16||j===s.length-1||s[j+1].t-p.t>gap||j&&p.t-s[j-1].t>gap)
       svg+=`<circle cx="${x(p.t)}" cy="${y(p.v)}" r="3.4" fill="${color}" stroke="var(--card)"/>`;
   });
@@ -1153,9 +1241,14 @@ function deskPlot(el,rows,m,mode,panel=-1,width=el.clientWidth){
     tip.innerHTML="<b>"+dPeriod(m,all.find(p=>p.t===t).l)+"</b>"+rows.map((r,i)=>panel>=0&&panel!==i?"":`<div>${dDot(i)}${esc(short(r.geo))} · <b>${r.plot.find(p=>p.t===t)?fmt(r.plot.find(p=>p.t===t).v):"—"}</b></div>`).join("");
     tip.hidden=false;tip.style.left=Math.max(0,Math.min(w-tip.offsetWidth,px>w/2?px-tip.offsetWidth-9:px+9))+"px";
   }
-  el.onpointermove=el.onpointerdown=e=>{const px=e.clientX-el.getBoundingClientRect().left;show(ts.reduce((a,t,i)=>Math.abs(x(t)-px)<Math.abs(x(ts[a])-px)?i:a,0))};
-  el.onpointerleave=el.onfocusout=()=>{tip.hidden=true;cursor.removeAttribute("d")};
-  el.onkeydown=e=>{if(["ArrowLeft","ArrowRight"].includes(e.key)){e.preventDefault();show(idx+(e.key==="ArrowLeft"?-1:1))}};
+  el.onpointermove=el.onpointerdown=e=>{
+    if(tip.contains(e.target)||e.clientY>el.getBoundingClientRect().top+h)return;
+    const px=e.clientX-el.getBoundingClientRect().left;show(ts.reduce((a,t,i)=>Math.abs(x(t)-px)<Math.abs(x(ts[a])-px)?i:a,0))};
+  const clearTip=()=>{tip.hidden=true;cursor.removeAttribute("d")};
+  el.onpointerleave=e=>{if(e.pointerType!=="touch")clearTip()};
+  el.onfocusout=clearTip;
+  el.onpointercancel=clearTip;
+  el.onkeydown=e=>{if(e.key==="Escape")clearTip();if(["ArrowLeft","ArrowRight"].includes(e.key)){e.preventDefault();show(idx+(e.key==="ArrowLeft"?-1:1))}};
 }
 
 // ---- navigation
